@@ -32,6 +32,8 @@ Write German, get inline CEFR-aware corrections with color-coded error highlight
 | **Spanish and German UI** | Language selector in the header; AI explanations and the common-errors content follow it. UI text lives in `frontend/src/i18n` and tests fail on missing translations |
 | **Provider billing links** | API key, balance/top-up and usage pages for OpenAI, Anthropic and Gemini |
 | **Error views** | Full-width card grid or the detailed two-column view; the choice is remembered |
+| **Optimal text** | Besides the correction, a natural version of your text for the selected CEFR level, with notes on what improved |
+| **Error navigation** | The error list scrolls on its own; clicking a highlighted word in either text brings its card to the top |
 | **Targeted practice** | One button per detected problem generates new exercises about it |
 | **Grammar explanations** | **Explicar gramática** on each grammar error: AI explanation for Spanish speakers with tables and examples, plus hand-written reference tables |
 | **Dark mode** | Persisted to `localStorage` |

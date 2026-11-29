@@ -330,5 +330,9 @@ export const de: Record<string, string> = {
   "Todos los problemas": "Alle Probleme",
   "Vista de los errores": "Fehleransicht",
   "Tarjetas": "Karten",
-  "Detallada": "Detailliert"
+  "Detallada": "Detailliert",
+  "Texto óptimo ({level})": "Optimaler Text ({level})",
+  "Generando el texto óptimo...": "Optimaler Text wird erstellt...",
+  "No se pudo generar el texto óptimo.": "Der optimale Text konnte nicht erstellt werden.",
+  "Generar para {level}": "Für {level} erstellen"
 }

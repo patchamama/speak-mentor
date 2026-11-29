@@ -17,7 +17,8 @@ import {
   useStatsByType, useStatsByLevel, useStatsTimeline, useTopRules,
 } from './hooks/useHistory'
 import type { CorrectionResponse } from '@/shared/ollama/schemas'
-import type { VocabularyResult, ExercisesResult } from '@/features/correction/hooks/useCorrectionPipeline'
+import { OptimalContent } from '@/features/correction/components/OptimalText'
+import type { OptimalResult, VocabularyResult, ExercisesResult } from '@/features/correction/hooks/useCorrectionPipeline'
 
 function StatsPanel() {
   const { data: byType, isError: byTypeErr, error: byTypeError, isLoading: byTypeLoading } = useStatsByType()
@@ -84,6 +85,11 @@ export function HistoryView({ initialTab = 'sessions', onUnlock }: HistoryViewPr
   const [modeFilter, setModeFilter] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [activeErrorIdx, setActiveErrorIdx] = useState<number | null>(null)
+  const [focusRequest, setFocusRequest] = useState(0)
+  const focusError = (idx: number) => {
+    setActiveErrorIdx(idx)
+    setFocusRequest((n) => n + 1)
+  }
 
   const { target, locked } = useStorageTarget()
   const { data, isLoading, error: listError } = useSessionList(page, modeFilter || undefined)
@@ -198,6 +204,14 @@ export function HistoryView({ initialTab = 'sessions', onUnlock }: HistoryViewPr
                 }
               })()
 
+              const optimal: OptimalResult | null = (() => {
+                if (!detail.raw_llm) return null
+                try {
+                  const saved = JSON.parse(detail.raw_llm).optimal
+                  return typeof saved?.text === 'string' && Array.isArray(saved.notes) ? saved : null
+                } catch { return null }
+              })()
+
               const vocabularyHistory: VocabularyResult[] = (() => {
                 if (!detail.raw_llm) return []
                 try {
@@ -234,8 +248,23 @@ export function HistoryView({ initialTab = 'sessions', onUnlock }: HistoryViewPr
                       {/* Corrected text */}
                       <div className="rounded-lg bg-muted/50 p-4 space-y-2">
                         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('Texto corregido')}</p>
-                        <p className="text-sm leading-relaxed">{correctionData.corrected}</p>
+                        <ErrorHighlight
+                          text={correctionData.corrected}
+                          errors={correctionData.errors}
+                          field="correction"
+                          activeErrorIdx={activeErrorIdx}
+                          onErrorClick={focusError}
+                        />
                       </div>
+
+                      {optimal && (
+                        <div className="rounded-lg border border-green-500/30 bg-green-500/5 p-4 space-y-2">
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                            ✨ {t('Texto óptimo ({level})', { level: optimal.level })}
+                          </p>
+                          <OptimalContent result={optimal} />
+                        </div>
+                      )}
 
                       {/* Color legend */}
                       {correctionData.errors.length > 0 && (
@@ -261,7 +290,7 @@ export function HistoryView({ initialTab = 'sessions', onUnlock }: HistoryViewPr
                               text={detail.input_text}
                               errors={correctionData.errors}
                               activeErrorIdx={activeErrorIdx}
-                              onErrorClick={setActiveErrorIdx}
+                              onErrorClick={focusError}
                             />
                           </div>
                         </div>
@@ -271,6 +300,7 @@ export function HistoryView({ initialTab = 'sessions', onUnlock }: HistoryViewPr
                           </p>
                           <ErrorPanel
                             level={detail.level}
+                            focusRequest={focusRequest}
                             errors={correctionData.errors}
                             activeIdx={activeErrorIdx}
                             onSelect={setActiveErrorIdx}

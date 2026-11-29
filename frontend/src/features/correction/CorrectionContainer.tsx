@@ -15,6 +15,7 @@ import { ErrorPanel } from './components/ErrorPanel'
 import { TipsList } from './components/TipsList'
 import { VocabularyPanel } from './components/VocabularyPanel'
 import { ExercisesPanel } from './components/ExercisesPanel'
+import { OptimalText } from './components/OptimalText'
 import { PracticeLinks } from './components/PracticeLinks'
 import { errorTypeLabel } from './errorTypes'
 import { useCorrectionViewStore } from '@/stores/correctionViewStore'
@@ -28,13 +29,19 @@ export function CorrectionContainer() {
   const [text, setText] = useState('')
   const [level, setLevel] = useState<CEFRLevel>(lastCorrectionLevel)
   const [activeErrorIdx, setActiveErrorIdx] = useState<number | null>(null)
+  const [focusRequest, setFocusRequest] = useState(0)
+  // A click in either text brings that error to the front of the list.
+  const focusError = useCallback((idx: number) => {
+    setActiveErrorIdx(idx)
+    setFocusRequest((n) => n + 1)
+  }, [])
   const [advanced, setAdvanced] = useState(true)
   const [saving, setSaving] = useState(false)
   const [savedSessionId, setSavedSessionId] = useState<number | null>(null)
   const { history, push, remove } = useInputHistory('speak-mentor-correction-history')
 
   const { view, setView } = useCorrectionViewStore()
-  const { state, run, isRunning, activePasses, rerunVocabulary, rerunExercises } = useCorrectionPipeline()
+  const { state, run, isRunning, activePasses, rerunOptimal, rerunVocabulary, rerunExercises } = useCorrectionPipeline()
 
   const effectivePasses: CorrectionPassId[] = advanced ? pipeline.passes : ['correction']
 
@@ -81,6 +88,7 @@ export function CorrectionContainer() {
           exercises: state.exercises.data,
           vocabularyHistory: state.vocabularyHistory,
           exercisesHistory: state.exercisesHistory,
+          optimal: state.optimal.data,
         }),
         model: config?.model,
         errors: correctionData.errors.map((e) => ({
@@ -109,6 +117,7 @@ export function CorrectionContainer() {
     let p = 0
     if (state.correction.status === 'running') p = 10
     if (state.correction.status === 'done') p = 50
+    if (state.optimal.status === 'running') p = 52
     if (state.vocabulary.status === 'running') p = 55
     if (state.vocabulary.status === 'done') p = 75
     if (state.exercises.status === 'running') p = 80
@@ -167,7 +176,7 @@ export function CorrectionContainer() {
             {isRunning ? <><Spinner className="mr-2" />{t('Analizando...')}</> : t('Corregir')}
           </Button>
           {state.correction.status === 'done' && !savedSessionId && (
-            <Button variant="outline" onClick={handleSave} disabled={saving}>
+            <Button variant="outline" onClick={handleSave} disabled={saving || isRunning}>
               {saving ? <><Spinner className="mr-2" />{t('Guardando...')}</> : t('Guardar')}
             </Button>
           )}
@@ -226,8 +235,21 @@ export function CorrectionContainer() {
 
           <div className="rounded-lg bg-muted/50 p-4 space-y-2">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('Texto corregido')}</p>
-            <p className="text-sm leading-relaxed">{correctionResult.corrected}</p>
+            <ErrorHighlight
+              text={correctionResult.corrected}
+              errors={correctionResult.errors}
+              field="correction"
+              activeErrorIdx={activeErrorIdx}
+              onErrorClick={focusError}
+            />
           </div>
+
+          <OptimalText
+            state={state.optimal}
+            selectedLevel={level}
+            busy={isRunning}
+            onGenerate={() => rerunOptimal(correctionResult, text, level, getLanguage())}
+          />
 
           {correctionResult.errors.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -265,7 +287,7 @@ export function CorrectionContainer() {
                   text={text}
                   errors={correctionResult.errors}
                   activeErrorIdx={activeErrorIdx}
-                  onErrorClick={setActiveErrorIdx}
+                  onErrorClick={focusError}
                 />
               </div>
             </div>
@@ -279,6 +301,7 @@ export function CorrectionContainer() {
                 onSelect={setActiveErrorIdx}
                 layout={view}
                 level={level}
+                focusRequest={focusRequest}
               />
             </div>
           </div>

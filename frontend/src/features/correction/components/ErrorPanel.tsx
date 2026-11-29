@@ -29,19 +29,29 @@ interface ErrorPanelProps {
   layout?: CorrectionView
   /** Learner level for grammar explanations. */
   level?: CEFRLevel
+  /** Increase it to scroll `activeIdx` into view, even if it was already active. */
+  focusRequest?: number
 }
 
-export function ErrorPanel({ errors, activeIdx, onSelect, layout = 'detailed', level }: ErrorPanelProps) {
+export function ErrorPanel({ errors, activeIdx, onSelect, layout = 'detailed', level, focusRequest = 0 }: ErrorPanelProps) {
   const lastLevel = useSettingsStore((s) => s.lastCorrectionLevel)
   const cards = layout === 'cards'
 
   const itemRefs = useRef<(HTMLDivElement | null)[]>([])
 
+  const boxRef = useRef<HTMLDivElement>(null)
+
+  // Only explicit requests scroll: clicking a card must not move it under the pointer.
   useEffect(() => {
-    if (activeIdx !== null) {
-      itemRefs.current[activeIdx]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    }
-  }, [activeIdx])
+    const box = boxRef.current
+    const card = activeIdx === null ? null : itemRefs.current[activeIdx]
+    if (focusRequest === 0 || !box || !card) return
+    // Bring the box on screen at once, then slide the card to its top.
+    box.scrollIntoView?.({ block: 'nearest' })
+    const offset = card.getBoundingClientRect().top - box.getBoundingClientRect().top
+    box.scrollTo?.({ top: box.scrollTop + offset - 4, behavior: 'smooth' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusRequest])
 
   if (errors.length === 0) {
     return (
@@ -53,6 +63,11 @@ export function ErrorPanel({ errors, activeIdx, onSelect, layout = 'detailed', l
 
   return (
     <div
+      ref={boxRef}
+      data-testid="error-scroll"
+      className="max-h-[60vh] overflow-y-auto overscroll-contain rounded-lg p-1 pr-2"
+    >
+    <div
       data-testid="error-list"
       className={cards ? 'grid items-stretch gap-3 grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))]' : 'space-y-3'}
     >
@@ -63,9 +78,10 @@ export function ErrorPanel({ errors, activeIdx, onSelect, layout = 'detailed', l
           <div
             key={idx}
             ref={(el) => { itemRefs.current[idx] = el }}
+            data-active={activeIdx === idx}
             className={cn(
               'rounded-lg border p-3 cursor-pointer transition-all text-sm flex flex-col',
-              activeIdx === idx ? 'border-primary shadow-sm' : 'border-border hover:border-muted-foreground'
+              activeIdx === idx ? 'border-primary ring-2 ring-primary bg-primary/5 shadow-md' : 'border-border hover:border-muted-foreground'
             )}
             onClick={() => onSelect(idx)}
           >
@@ -100,6 +116,7 @@ export function ErrorPanel({ errors, activeIdx, onSelect, layout = 'detailed', l
           </div>
         )
       })}
+    </div>
     </div>
   )
 }

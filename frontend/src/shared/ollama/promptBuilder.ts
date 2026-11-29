@@ -4,6 +4,7 @@ import { TRANSLATION_SYSTEM_TEMPLATE } from './templates/translation-system'
 import { VOCABULARY_SYSTEM_TEMPLATE } from './templates/vocabulary-system'
 import { EXERCISES_SYSTEM_TEMPLATE } from './templates/exercises-system'
 import { VERIFICATION_SYSTEM_TEMPLATE } from './templates/verification-system'
+import { OPTIMAL_TEXT_SYSTEM_TEMPLATE } from './templates/optimal-text-system'
 import { GRAMMAR_EXPLANATION_SYSTEM_TEMPLATE } from './templates/grammar-explanation-system'
 import { COMMON_ERRORS_EXERCISES_SYSTEM_TEMPLATE } from './templates/common-errors-exercises-system'
 import { DEFAULT_MODEL_PARAMS } from '@/stores/settingsStore'
@@ -71,7 +72,17 @@ interface GrammarExplanationPromptInput {
   modelParams?: Partial<ModelParams>
 }
 
+interface OptimalPromptInput {
+  mode: 'optimal'
+  originalText: string
+  correctedText: string
+  level: CEFRLevel
+  explanationLang?: Lang
+  modelParams?: Partial<ModelParams>
+}
+
 export type PromptInput =
+  | OptimalPromptInput
   | GrammarExplanationPromptInput
   | CorrectionPromptInput
   | VocabularyPromptInput
@@ -158,6 +169,14 @@ export function buildPrompt(input: PromptInput): BuiltPrompt {
     return {
       system: applyBaseVars(GRAMMAR_EXPLANATION_SYSTEM_TEMPLATE, input.level, explanationLang),
       user: `LEVEL: ${input.level}\nERROR:\n${JSON.stringify({ type, original, correction, explanation, rule_reference }, null, 2)}\nEXPLANATION_LANG: ${explanationLang}`,
+      ...baseOpts,
+    }
+  }
+
+  if (input.mode === 'optimal') {
+    return {
+      system: applyBaseVars(OPTIMAL_TEXT_SYSTEM_TEMPLATE, input.level, explanationLang),
+      user: `LEVEL: ${input.level}\nORIGINAL_TEXT: ${input.originalText}\nCORRECTED_TEXT: ${input.correctedText}\nEXPLANATION_LANG: ${explanationLang}`,
       ...baseOpts,
     }
   }

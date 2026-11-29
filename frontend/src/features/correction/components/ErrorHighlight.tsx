@@ -26,6 +26,8 @@ interface ErrorHighlightProps {
   errors: CorrectionResponse['errors']
   activeErrorIdx: number | null
   onErrorClick: (idx: number) => void
+  /** Which side of each error to locate: in the learner's text or in the corrected one. */
+  field?: 'original' | 'correction'
 }
 
 interface Segment {
@@ -33,35 +35,43 @@ interface Segment {
   errorIdx: number | null
 }
 
-function buildSegments(text: string, errors: CorrectionResponse['errors']): Segment[] {
+const LETTER = /[\p{L}\p{N}]/u
+
+/** True when the match does not start or end in the middle of a word. */
+function isWholeWord(text: string, start: number, end: number): boolean {
+  const cut = (inside: string, outside: string | undefined) =>
+    LETTER.test(inside) && outside !== undefined && LETTER.test(outside)
+  return !cut(text[start], text[start - 1]) && !cut(text[end - 1], text[end])
+}
+
+function buildSegments(
+  text: string,
+  errors: CorrectionResponse['errors'],
+  field: 'original' | 'correction',
+): Segment[] {
   type Span = { start: number; end: number; idx: number }
   const spans: Span[] = []
   const used = new Set<number>() // track already-claimed character positions
 
   errors.forEach((err, idx) => {
-    const needle = err.original?.trim()
+    const needle = err[field]?.trim()
     if (!needle) return
 
-    // Find the leftmost occurrence of `needle` in `text` that doesn't overlap already claimed spans
-    let searchFrom = 0
-    while (searchFrom < text.length) {
-      const pos = text.indexOf(needle, searchFrom)
-      if (pos === -1) break
-
-      const end = pos + needle.length
-      // Check for overlap with already claimed positions
+    // Leftmost free occurrence, preferring whole words ("der" must not match inside "oder").
+    const free: number[] = []
+    for (let pos = text.indexOf(needle); pos !== -1; pos = text.indexOf(needle, pos + 1)) {
       let overlaps = false
-      for (let i = pos; i < end; i++) {
+      for (let i = pos; i < pos + needle.length; i++) {
         if (used.has(i)) { overlaps = true; break }
       }
-
-      if (!overlaps) {
-        for (let i = pos; i < end; i++) used.add(i)
-        spans.push({ start: pos, end, idx })
-        break
-      }
-      searchFrom = pos + 1
+      if (!overlaps) free.push(pos)
     }
+    const pos = free.find((p) => isWholeWord(text, p, p + needle.length)) ?? free[0]
+    if (pos === undefined) return
+
+    const end = pos + needle.length
+    for (let i = pos; i < end; i++) used.add(i)
+    spans.push({ start: pos, end, idx })
   })
 
   spans.sort((a, b) => a.start - b.start)
@@ -84,8 +94,8 @@ function buildSegments(text: string, errors: CorrectionResponse['errors']): Segm
   return segments
 }
 
-export function ErrorHighlight({ text, errors, activeErrorIdx, onErrorClick }: ErrorHighlightProps) {
-  const segments = buildSegments(text, errors)
+export function ErrorHighlight({ text, errors, activeErrorIdx, onErrorClick, field = 'original' }: ErrorHighlightProps) {
+  const segments = buildSegments(text, errors, field)
 
   return (
     <p className="leading-relaxed whitespace-pre-wrap font-mono text-sm">
@@ -103,7 +113,7 @@ export function ErrorHighlight({ text, errors, activeErrorIdx, onErrorClick }: E
               isActive && 'ring-2 ring-offset-1 ring-current'
             )}
             onClick={() => onErrorClick(seg.errorIdx!)}
-            title={`${err.type}: ${err.correction}`}
+            title={`${err.type}: ${field === 'original' ? err.correction : err.original}`}
           >
             {seg.text}
           </span>

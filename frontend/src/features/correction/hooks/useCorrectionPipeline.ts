@@ -75,6 +75,12 @@ const ExercisesResponseSchema = z.object({
   study_advice: z.string().optional(),
 })
 
+const OptimalResponseSchema = z.object({
+  text: z.string().min(1),
+  notes: z.array(z.string()).default([]),
+})
+
+export type OptimalResult = z.infer<typeof OptimalResponseSchema> & { level: CEFRLevel }
 export type VocabCard = z.infer<typeof VocabCardSchema>
 export type Exercise = z.infer<typeof ExerciseSchema>
 export type CorrectionResult = z.infer<typeof CorrectionResponseSchema>
@@ -93,6 +99,7 @@ export interface PassState<T> {
 // Vocabulary and exercises accumulate across re-runs
 export interface PipelineState {
   correction: PassState<CorrectionResult>
+  optimal: PassState<OptimalResult>
   vocabulary: PassState<VocabularyResult>
   vocabularyHistory: VocabularyResult[]
   exercises: PassState<ExercisesResult>
@@ -108,6 +115,7 @@ const initialPass = <T>(): PassState<T> => ({
 
 const initialState = (): PipelineState => ({
   correction: initialPass(),
+  optimal: initialPass(),
   vocabulary: initialPass(),
   vocabularyHistory: [],
   exercises: initialPass(),
@@ -120,7 +128,7 @@ export function useCorrectionPipeline() {
   const [state, setState] = useState<PipelineState>(initialState())
 
   const updatePass = useCallback(
-    <K extends 'correction' | 'vocabulary' | 'exercises'>(
+    <K extends 'correction' | 'optimal' | 'vocabulary' | 'exercises'>(
       pass: K,
       update: Partial<PassState<PipelineState[K]['data']>>,
     ) => {
@@ -206,6 +214,32 @@ export function useCorrectionPipeline() {
     [provider, modelParams, prompts, updatePass],
   )
 
+  const rerunOptimal = useCallback(
+    async (correctionData: CorrectionResult, originalText: string, level: CEFRLevel, explanationLang: Lang = 'es') => {
+      updatePass('optimal', { status: 'running', data: null, error: null })
+      const t = Date.now()
+      try {
+        const built = buildPrompt({
+          mode: 'optimal',
+          originalText,
+          correctedText: correctionData.corrected,
+          level,
+          explanationLang,
+          modelParams,
+        })
+        const data = OptimalResponseSchema.parse(JSON.parse(await provider!.chat(built)))
+        updatePass('optimal', { status: 'done', data: { ...data, level }, elapsedMs: Date.now() - t })
+      } catch (err) {
+        updatePass('optimal', {
+          status: 'error',
+          error: err instanceof Error ? err.message : String(err),
+          elapsedMs: Date.now() - t,
+        })
+      }
+    },
+    [provider, modelParams, updatePass],
+  )
+
   // ── Full pipeline run ─────────────────────────────────────────────────────
   const run = useCallback(
     async (text: string, level: CEFRLevel, explanationLang: Lang = 'es', passesOverride?: CorrectionPassId[]) => {
@@ -263,6 +297,9 @@ export function useCorrectionPipeline() {
         // best-effort — don't abort
       }
 
+      // ── Optimal text for the selected level (always) ──────────────
+      await rerunOptimal(correctionData, text, level, explanationLang)
+
       // ── PASS 2: Vocabulary ────────────────────────────────────────
       if (passes.includes('vocabulary') && correctionData) {
         await rerunVocabulary(correctionData, text, level, explanationLang)
@@ -273,15 +310,16 @@ export function useCorrectionPipeline() {
         await rerunExercises(correctionData, level, explanationLang)
       }
     },
-    [provider, locked, modelParams, prompts, pipeline, updatePass, rerunVocabulary, rerunExercises],
+    [provider, locked, modelParams, prompts, pipeline, updatePass, rerunOptimal, rerunVocabulary, rerunExercises],
   )
 
   const isRunning =
     state.correction.status === 'running' ||
+    state.optimal.status === 'running' ||
     state.vocabulary.status === 'running' ||
     state.exercises.status === 'running'
 
   const activePasses = pipeline.passes as CorrectionPassId[]
 
-  return { state, run, reset, isRunning, activePasses, rerunVocabulary, rerunExercises }
+  return { state, run, reset, isRunning, activePasses, rerunOptimal, rerunVocabulary, rerunExercises }
 }

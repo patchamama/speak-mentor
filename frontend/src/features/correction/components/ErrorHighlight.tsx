@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils'
 import type { CorrectionResponse } from '@/shared/ollama/schemas'
+import { buildSegments } from './highlightSegments'
 
 const ERROR_COLORS: Record<string, string> = {
   gender: 'bg-blue-100 border-b-2 border-blue-400 text-blue-900',
@@ -28,74 +29,12 @@ interface ErrorHighlightProps {
   onErrorClick: (idx: number) => void
   /** Which side of each error to locate: in the learner's text or in the corrected one. */
   field?: 'original' | 'correction'
+  /** The learner's text. Locates the changes in the corrected text when the model does not quote them. */
+  sourceText?: string
 }
 
-interface Segment {
-  text: string
-  errorIdx: number | null
-}
-
-const LETTER = /[\p{L}\p{N}]/u
-
-/** True when the match does not start or end in the middle of a word. */
-function isWholeWord(text: string, start: number, end: number): boolean {
-  const cut = (inside: string, outside: string | undefined) =>
-    LETTER.test(inside) && outside !== undefined && LETTER.test(outside)
-  return !cut(text[start], text[start - 1]) && !cut(text[end - 1], text[end])
-}
-
-function buildSegments(
-  text: string,
-  errors: CorrectionResponse['errors'],
-  field: 'original' | 'correction',
-): Segment[] {
-  type Span = { start: number; end: number; idx: number }
-  const spans: Span[] = []
-  const used = new Set<number>() // track already-claimed character positions
-
-  errors.forEach((err, idx) => {
-    const needle = err[field]?.trim()
-    if (!needle) return
-
-    // Leftmost free occurrence, preferring whole words ("der" must not match inside "oder").
-    const free: number[] = []
-    for (let pos = text.indexOf(needle); pos !== -1; pos = text.indexOf(needle, pos + 1)) {
-      let overlaps = false
-      for (let i = pos; i < pos + needle.length; i++) {
-        if (used.has(i)) { overlaps = true; break }
-      }
-      if (!overlaps) free.push(pos)
-    }
-    const pos = free.find((p) => isWholeWord(text, p, p + needle.length)) ?? free[0]
-    if (pos === undefined) return
-
-    const end = pos + needle.length
-    for (let i = pos; i < end; i++) used.add(i)
-    spans.push({ start: pos, end, idx })
-  })
-
-  spans.sort((a, b) => a.start - b.start)
-
-  const segments: Segment[] = []
-  let cursor = 0
-
-  for (const span of spans) {
-    if (span.start > cursor) {
-      segments.push({ text: text.slice(cursor, span.start), errorIdx: null })
-    }
-    segments.push({ text: text.slice(span.start, span.end), errorIdx: span.idx })
-    cursor = span.end
-  }
-
-  if (cursor < text.length) {
-    segments.push({ text: text.slice(cursor), errorIdx: null })
-  }
-
-  return segments
-}
-
-export function ErrorHighlight({ text, errors, activeErrorIdx, onErrorClick, field = 'original' }: ErrorHighlightProps) {
-  const segments = buildSegments(text, errors, field)
+export function ErrorHighlight({ text, errors, activeErrorIdx, onErrorClick, field = 'original', sourceText }: ErrorHighlightProps) {
+  const segments = buildSegments(text, errors, field, sourceText)
 
   return (
     <p className="leading-relaxed whitespace-pre-wrap font-mono text-sm">

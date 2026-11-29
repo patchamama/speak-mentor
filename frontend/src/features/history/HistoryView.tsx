@@ -252,6 +252,7 @@ export function HistoryView({ initialTab = 'sessions', onUnlock }: HistoryViewPr
                           text={correctionData.corrected}
                           errors={correctionData.errors}
                           field="correction"
+                          sourceText={detail.input_text}
                           activeErrorIdx={activeErrorIdx}
                           onErrorClick={focusError}
                         />

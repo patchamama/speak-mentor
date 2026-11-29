@@ -27,6 +27,8 @@ export function CorrectionContainer() {
   const { lastCorrectionLevel, pipeline } = useSettingsStore()
   const { config } = useActiveLLMProvider()
   const [text, setText] = useState('')
+  // The results belong to what was sent, even if the learner is already typing the next text.
+  const [submittedText, setSubmittedText] = useState('')
   const [level, setLevel] = useState<CEFRLevel>(lastCorrectionLevel)
   const [activeErrorIdx, setActiveErrorIdx] = useState<number | null>(null)
   const [focusRequest, setFocusRequest] = useState(0)
@@ -50,6 +52,7 @@ export function CorrectionContainer() {
     setActiveErrorIdx(null)
     setSavedSessionId(null)
     push(text)
+    setSubmittedText(text)
     run(text, level, getLanguage(), advanced ? pipeline.passes : ['correction'])
   }, [text, level, isRunning, run, push, advanced, pipeline.passes])
 
@@ -64,10 +67,10 @@ export function CorrectionContainer() {
     (pass: CorrectionPassId) => {
       const correctionData = state.correction.data
       if (!correctionData || isRunning) return
-      if (pass === 'vocabulary') rerunVocabulary(correctionData, text, level, getLanguage())
+      if (pass === 'vocabulary') rerunVocabulary(correctionData, submittedText, level, getLanguage())
       if (pass === 'exercises') rerunExercises(correctionData, level, getLanguage())
     },
-    [state.correction.data, text, level, isRunning, rerunVocabulary, rerunExercises],
+    [state.correction.data, submittedText, level, isRunning, rerunVocabulary, rerunExercises],
   )
 
   const handleSave = useCallback(async () => {
@@ -80,7 +83,7 @@ export function CorrectionContainer() {
         source_lang: 'de',
         target_lang: 'de',
         level,
-        input_text: text,
+        input_text: submittedText,
         output_text: correctionData.corrected,
         raw_llm: JSON.stringify({
           correction: correctionData,
@@ -107,7 +110,7 @@ export function CorrectionContainer() {
     } finally {
       setSaving(false)
     }
-  }, [state, level, text, config?.model])
+  }, [state, submittedText, level, config?.model])
 
   const correctionResult = state.correction.data
 
@@ -239,6 +242,7 @@ export function CorrectionContainer() {
               text={correctionResult.corrected}
               errors={correctionResult.errors}
               field="correction"
+              sourceText={submittedText}
               activeErrorIdx={activeErrorIdx}
               onErrorClick={focusError}
             />
@@ -248,7 +252,7 @@ export function CorrectionContainer() {
             state={state.optimal}
             selectedLevel={level}
             busy={isRunning}
-            onGenerate={() => rerunOptimal(correctionResult, text, level, getLanguage())}
+            onGenerate={() => rerunOptimal(correctionResult, submittedText, level, getLanguage())}
           />
 
           {correctionResult.errors.length > 0 && (
@@ -284,7 +288,7 @@ export function CorrectionContainer() {
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('Original con errores')}</p>
               <div className="rounded-lg border p-4">
                 <ErrorHighlight
-                  text={text}
+                  text={submittedText}
                   errors={correctionResult.errors}
                   activeErrorIdx={activeErrorIdx}
                   onErrorClick={focusError}

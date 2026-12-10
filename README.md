@@ -17,7 +17,7 @@ Write German, get inline CEFR-aware corrections with color-coded error highlight
 - Gemma 3 1B or Qwen 2.5 (0.5B, 1.5B) run inside the browser: no server, no key, no cost.
 - One download of 0.5-1.8 GB; WebGPU when available, otherwise CPU (slow).
 - Translation works well for everyday text. Correction and exercises are best effort.
-- The ONNX Runtime files are loaded from the jsDelivr CDN.
+- The ONNX Runtime files are served by the app itself; only model weights come from Hugging Face.
 
 ### Dictation (0.11.0)
 

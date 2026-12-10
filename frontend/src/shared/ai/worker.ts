@@ -1,5 +1,10 @@
 // Runs models off the main thread. WebGPU when available, otherwise CPU (WASM).
-import { pipeline } from '@huggingface/transformers'
+import { env, pipeline } from '@huggingface/transformers'
+// Resolved from the copy the library depends on, so the versions always match.
+import asyncifyMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
+import asyncifyWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
+import plainMjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url'
+import plainWasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
 import type { AiJob, AiRequest, AiResponse, Device } from './protocol'
 
 type Pipe = ((input: unknown, options: object) => Promise<unknown>) & { dispose: () => Promise<void> }
@@ -7,6 +12,17 @@ type Pipe = ((input: unknown, options: object) => Promise<unknown>) & { dispose:
 const scope = self as unknown as {
   onmessage: (event: MessageEvent<AiJob>) => void
   postMessage: (message: AiResponse) => void
+}
+
+// The library points at a CDN by default: serve the same build from this site instead.
+const wasm = env.backends.onnx.wasm
+if (wasm) {
+  const chosen = (wasm.wasmPaths as { mjs?: string } | undefined)?.mjs
+  // Old Safari gets the plain build, as the library intends.
+  wasm.wasmPaths =
+    chosen && !chosen.includes('asyncify')
+      ? { mjs: plainMjs, wasm: plainWasm }
+      : { mjs: asyncifyMjs, wasm: asyncifyWasm }
 }
 
 // Only one model stays in memory.

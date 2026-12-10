@@ -100,3 +100,16 @@ describe('TranslationView options', () => {
     expect(screen.getByLabelText('Instrucciones adicionales')).toBeDefined()
   })
 })
+
+describe('TranslationView input preview', () => {
+  it('shows markup from the input as text instead of injecting it', () => {
+    const { container } = render(
+      <TranslationView result={null} rawError={null} loading={false} saving={false} savedSessionId={null} onTranslate={vi.fn()} onSave={vi.fn()} />
+    )
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: '<img src=x onerror=alert(1)>\n\nZweiter' } })
+    fireEvent.click(screen.getByText('Renderizar'))
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByText('<img src=x onerror=alert(1)>', { selector: 'p' })).toBeDefined()
+    expect(screen.getByText('Zweiter', { selector: 'p' })).toBeDefined()
+  })
+})

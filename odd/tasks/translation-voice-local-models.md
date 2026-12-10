@@ -23,3 +23,4 @@ Branch: `main` (publish per phase, approved with the plan). Delivery: one releas
 - L1 (2026-12-10): "mejora que cuando se vaya a hacer la traducción en la pestaña traducción [...]" (full request quoted in S1-S6).
 - L2: Model route answer: "1 y 2" (Whisper + local LLM, and everything in the browser).
 - L3: Plan approved (`~/.claude/plans/mejora-que-cuando-se-clever-kurzweil-of-de3364ee-7aff-470f-bf1b-15e48530d48d.md`).
+- L4 (2026-12-10): "termina con lo pendiente": input preview without raw HTML, zod 4.6 (audit), ONNX Runtime served by the app. 165 tests, lint, build, 0 audit findings; CPU-only and microphone paths checked in a real browser; zod upgrade verified independently (no blockers). Release v0.12.1.

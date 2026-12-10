@@ -122,13 +122,13 @@ function safeParse<T>(
   raw: string,
   schema: z.ZodType<T>,
   normalize?: (obj: Record<string, unknown>) => void,
-): z.SafeParseReturnType<unknown, T> {
+): z.ZodSafeParseResult<T> {
   try {
     const obj = JSON.parse(raw)
     if (normalize && obj && typeof obj === 'object') normalize(obj as Record<string, unknown>)
     return schema.safeParse(obj)
   } catch {
-    return { success: false, error: new z.ZodError([{ code: 'custom', message: 'Invalid JSON', path: [] }]) }
+    return { success: false, error: new z.ZodError([{ code: 'custom', message: 'Invalid JSON', path: [] }]) as z.ZodError<T> }
   }
 }
 

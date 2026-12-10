@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { pipeline } from '@huggingface/transformers'
+import { env, pipeline } from '@huggingface/transformers'
 
-vi.mock('@huggingface/transformers', () => ({ pipeline: vi.fn() }))
+vi.mock('@huggingface/transformers', () => ({
+  pipeline: vi.fn(),
+  env: { backends: { onnx: { wasm: { wasmPaths: { mjs: 'https://cdn.example/a.asyncify.mjs', wasm: 'https://cdn.example/a.asyncify.wasm' } } } } },
+}))
 
 const posted: { id: number; type: string; text?: string }[] = []
 const events: string[] = []
@@ -41,6 +44,14 @@ describe('ai worker', () => {
   })
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('loads the ONNX runtime from this site, not from a CDN', async () => {
+    await loadWorker()
+    const paths = env.backends.onnx.wasm!.wasmPaths as { mjs: string; wasm: string }
+    expect(paths.mjs).toContain('ort-wasm-simd-threaded.asyncify')
+    expect(paths.wasm).toContain('ort-wasm-simd-threaded.asyncify')
+    expect(`${paths.mjs}${paths.wasm}`).not.toContain('https://')
   })
 
   it('finishes one job before loading the model of the next', async () => {

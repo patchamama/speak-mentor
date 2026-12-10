@@ -15,14 +15,6 @@ import { reflowText } from './reflowText'
 import type { CEFRLevel, Lang } from '@/shared/types'
 import type { TranslationResponse } from '@/shared/ollama/schemas'
 
-function renderTextAsHtml(text: string): string {
-  return text
-    .split(/\n{2,}/)
-    .filter(Boolean)
-    .map((para) => `<p>${para.replace(/\n/g, '<br />')}</p>`)
-    .join('')
-}
-
 interface TranslationViewProps {
   result: TranslationResponse | null
   rawError: string | null
@@ -52,7 +44,7 @@ export function TranslationView({
   const [targetLang, setTargetLang] = useState<Lang>('es')
   const [level, setLevel] = useState<CEFRLevel>(lastTranslationLevel)
   const [showAlternatives, setShowAlternatives] = useState(false)
-  const [renderedHtml, setRenderedHtml] = useState<string | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
   const { history, push, remove } = useInputHistory('speak-mentor-translation-history')
 
   const swap = useCallback(() => {
@@ -74,7 +66,7 @@ export function TranslationView({
   const handleSave = useCallback(() => onSave(text, sourceLang, targetLang, level), [text, sourceLang, targetLang, level, onSave])
   const handleRender = useCallback(() => {
     if (!text.trim()) return
-    setRenderedHtml(renderTextAsHtml(text))
+    setPreview(text)
   }, [text])
   const elapsed = useElapsedTimer(loading)
 
@@ -181,7 +173,7 @@ export function TranslationView({
       </div>
 
       {/* Rendered text */}
-      {renderedHtml && (
+      {preview && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -196,11 +188,11 @@ export function TranslationView({
               {t('Traducir con Google →')}
             </a>
           </div>
-          <div
-            lang={sourceLang}
-            className="rounded-lg border bg-muted/20 p-4 text-sm leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0"
-            dangerouslySetInnerHTML={{ __html: renderedHtml }}
-          />
+          <div lang={sourceLang} className="rounded-lg border bg-muted/20 p-4 text-sm leading-relaxed space-y-2">
+            {preview.split(/\n{2,}/).filter(Boolean).map((paragraph, i) => (
+              <p key={i} className="whitespace-pre-line">{paragraph}</p>
+            ))}
+          </div>
         </div>
       )}
 

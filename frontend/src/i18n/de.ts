@@ -362,5 +362,17 @@ export const de: Record<string, string> = {
   "Añadir": "Hinzufügen",
   "Modelo de voz (opcional)": "Sprachmodell (optional)",
   "Guardar conexión": "Verbindung speichern",
-  "Quitar la clave guardada": "Gespeicherten Schlüssel entfernen"
+  "Quitar la clave guardada": "Gespeicherten Schlüssel entfernen",
+  "La conexión elegida ya no tiene modelo de transcripción.": "Die gewählte Verbindung hat kein Transkriptionsmodell mehr.",
+  "No se reconoció ninguna voz.": "Es wurde keine Sprache erkannt.",
+  "No se pudo transcribir: {message}": "Transkription fehlgeschlagen: {message}",
+  "No hay acceso al micrófono.": "Kein Zugriff auf das Mikrofon.",
+  "Terminar dictado": "Diktat beenden",
+  "Dictar": "Diktieren",
+  "Audio": "Audio",
+  "Transcribir un archivo de audio": "Audiodatei transkribieren",
+  "Motor de transcripción": "Transkriptions-Engine",
+  "Transcribiendo...": "Wird transkribiert...",
+  "descargando modelo {percent}%": "Modell wird geladen {percent}%",
+  "Modelo de transcripción (opcional)": "Transkriptionsmodell (optional)"
 }

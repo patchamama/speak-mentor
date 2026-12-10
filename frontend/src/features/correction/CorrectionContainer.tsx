@@ -1,3 +1,4 @@
+import { DictateButton } from '@/shared/speech/DictateButton'
 import { getLanguage, t } from '@/i18n'
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
@@ -173,6 +174,10 @@ export function CorrectionContainer() {
           onKeyDown={handleKeyDown}
           maxLength={2000}
           aria-label={t('Texto en alemán para corregir')}
+        />
+        <DictateButton
+          lang="de"
+          onText={(spoken) => setText((current) => (current ? `${current} ${spoken}` : spoken).slice(0, 2000))}
         />
         <div className="flex items-center gap-3 flex-wrap">
           <Button onClick={handleSubmit} disabled={isRunning || !text.trim()} aria-busy={isRunning}>

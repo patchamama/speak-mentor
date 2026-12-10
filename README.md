@@ -12,6 +12,12 @@ Write German, get inline CEFR-aware corrections with color-coded error highlight
 
 ## Features
 
+### Dictation (0.11.0)
+
+- Microphone or audio file in Translation and Correction.
+- Whisper (tiny, base, small) runs inside the browser: WebGPU when available, otherwise CPU. No server or paid API.
+- For native GPU speed, give a connection a transcription model (`/audio/transcriptions`: whisper.cpp, speaches, LocalAI).
+
 ### OpenAI-compatible connections (0.10.0)
 
 - Any number of connections (Ollama `/v1`, LM Studio, llama.cpp, Jan, vLLM, OpenRouter, Groq or manual), with connection test and model listing.

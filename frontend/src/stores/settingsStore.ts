@@ -21,6 +21,7 @@ export interface Connection {
   encryptedApiKey?: EncryptedSecret
   ttsModel?: string
   ttsVoice?: string
+  sttModel?: string
 }
 
 export interface RemoteProviderEntry {
@@ -69,6 +70,9 @@ interface SettingsState {
   setPipeline: (config: Partial<CorrectionPipelineConfig>) => void
   setLastCorrectionLevel: (level: CEFRLevel) => void
   setLastTranslationLevel: (level: CEFRLevel) => void
+  /** `browser:<model>` or `connection:<id>`. */
+  transcriptionEngine: string
+  setTranscriptionEngine: (engine: string) => void
   connections: Connection[]
   activeConnectionId: string | null
   saveConnection: (connection: Connection) => void
@@ -153,6 +157,8 @@ export const useSettingsStore = create<SettingsState>()(
         set((state) => ({ pipeline: { ...state.pipeline, ...config } })),
       setLastCorrectionLevel: (level) => set({ lastCorrectionLevel: level }),
       setLastTranslationLevel: (level) => set({ lastTranslationLevel: level }),
+      transcriptionEngine: 'browser:onnx-community/whisper-base',
+      setTranscriptionEngine: (transcriptionEngine) => set({ transcriptionEngine }),
       connections: [],
       activeConnectionId: null,
       saveConnection: (connection) =>
@@ -169,6 +175,9 @@ export const useSettingsStore = create<SettingsState>()(
       removeConnection: (id) =>
         set((state) => ({
           connections: state.connections.filter((c) => c.id !== id),
+          ...(state.transcriptionEngine === `connection:${id}` && {
+            transcriptionEngine: 'browser:onnx-community/whisper-base',
+          }),
           ...(state.activeConnectionId === id && { activeConnectionId: null, activeProvider: 'ollama' as const }),
         })),
       selectModel: (connectionId, model) =>

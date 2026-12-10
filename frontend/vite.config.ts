@@ -9,6 +9,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
+  worker: { format: 'es' },
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },

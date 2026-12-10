@@ -10,6 +10,7 @@ import { useSettingsStore } from '@/stores/settingsStore'
 import { cn } from '@/lib/utils'
 import { Markdown } from '@/shared/ui/Markdown'
 import { SpeakButton } from '@/shared/speech/SpeakButton'
+import { DictateButton } from '@/shared/speech/DictateButton'
 import { reflowText } from './reflowText'
 import type { CEFRLevel, Lang } from '@/shared/types'
 import type { TranslationResponse } from '@/shared/ollama/schemas'
@@ -147,6 +148,10 @@ export function TranslationView({
           ))}
           <SpeakButton text={text} lang={sourceLang} />
         </div>
+        <DictateButton
+          lang={sourceLang}
+          onText={(spoken) => setText((current) => (current ? `${current} ${spoken}` : spoken))}
+        />
         {translationOptions.customize && (
           <textarea
             className="w-full min-h-[70px] rounded-md border border-input bg-background px-3 py-2 text-sm resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

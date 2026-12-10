@@ -228,6 +228,7 @@ function ConnectionForm({ initial, onClose }: { initial: Connection; onClose: ()
         <div className="flex-1">{field('manual', t('Agregar un modelo a mano'), manual, setManual)}</div>
         <Button type="button" variant="outline" onClick={addManual}>{t('Añadir')}</Button>
       </div>
+      {field('stt', t('Modelo de transcripción (opcional)'), draft.sttModel ?? '', (sttModel) => set({ sttModel }))}
       {field('tts', t('Modelo de voz (opcional)'), draft.ttsModel ?? '', (ttsModel) => set({ ttsModel }))}
       {draft.ttsModel && field('voice', t('Voz'), draft.ttsVoice ?? '', (ttsVoice) => set({ ttsVoice }))}
       <div className="flex gap-2">

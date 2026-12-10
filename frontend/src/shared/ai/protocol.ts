@@ -1,0 +1,10 @@
+export type Device = 'webgpu' | 'wasm'
+
+export type AiRequest =
+  | { task: 'transcribe'; model: string; audio: Float32Array; language: string }
+  | { task: 'generate'; model: string; messages: { role: string; content: string }[]; maxNewTokens: number }
+
+export type AiResponse =
+  | { id: number; type: 'progress'; percent: number }
+  | { id: number; type: 'result'; text: string }
+  | { id: number; type: 'error'; message: string }

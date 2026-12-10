@@ -1,6 +1,6 @@
 import type { BuiltPrompt } from '@/shared/ollama/promptBuilder'
 
-export type LLMProviderId = 'ollama' | 'openai' | 'anthropic' | 'gemini'
+export type LLMProviderId = 'ollama' | 'openai' | 'anthropic' | 'gemini' | 'compatible'
 
 export interface LLMModel {
   name: string
@@ -37,7 +37,15 @@ export interface GeminiProviderConfig {
   baseUrl?: string
 }
 
+/** Any server exposing the OpenAI REST shape (Ollama /v1, LM Studio, llama.cpp, ...). */
+export interface CompatibleProviderConfig {
+  provider: 'compatible'
+  model: string
+  baseUrl: string
+}
+
 export type LLMConfig =
+  | CompatibleProviderConfig
   | OllamaProviderConfig
   | OpenAIProviderConfig
   | AnthropicProviderConfig

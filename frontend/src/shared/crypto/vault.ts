@@ -7,7 +7,17 @@ import { useStorageStore } from '@/stores/storageStore'
 import { useUnlockStore } from '@/stores/unlockStore'
 import { DecryptError, decryptSecret, encryptSecret, type EncryptedSecret } from './secret'
 
-export type SecretId = RemoteProviderId | 'github'
+export type SecretId = RemoteProviderId | 'github' | `connection:${string}`
+
+const CONNECTION_PREFIX = 'connection:'
+
+const isConnection = (id: SecretId): id is `connection:${string}` => id.startsWith(CONNECTION_PREFIX)
+
+export function secretName(id: SecretId): string {
+  if (!isConnection(id)) return id
+  const connectionId = id.slice(CONNECTION_PREFIX.length)
+  return useSettingsStore.getState().connections.find((c) => c.id === connectionId)?.name ?? id
+}
 
 export const MIN_PASSWORD_LENGTH = 6
 
@@ -26,13 +36,20 @@ export function listStoredSecrets(): { id: SecretId; envelope: EncryptedSecret }
         ? [{ id: id as SecretId, envelope: entry.encryptedApiKey }]
         : [],
   )
+  const connections = useSettingsStore.getState().connections.flatMap((c) =>
+    c.encryptedApiKey
+      ? [{ id: `${CONNECTION_PREFIX}${c.id}` as SecretId, envelope: c.encryptedApiKey }]
+      : [],
+  )
+  const keys = [...providers, ...connections]
   const github = useStorageStore.getState().github
-  return github ? [...providers, { id: 'github', envelope: github.encryptedToken }] : providers
+  return github ? [...keys, { id: 'github', envelope: github.encryptedToken }] : keys
 }
 
 function keepInMemory(id: SecretId, value: string): void {
   const unlock = useUnlockStore.getState()
   if (id === 'github') unlock.setGitHubToken(value)
+  else if (isConnection(id)) unlock.setConnectionKey(id.slice(CONNECTION_PREFIX.length), value)
   else unlock.setDecryptedKey(id, value)
 }
 
@@ -73,6 +90,10 @@ export async function migrateSecret(id: SecretId, oldPassword: string): Promise<
   if (id === 'github') {
     const { github, setGitHub } = useStorageStore.getState()
     if (github) setGitHub({ ...github, encryptedToken: envelope })
+  } else if (isConnection(id)) {
+    const { connections, saveConnection } = useSettingsStore.getState()
+    const connection = connections.find((c) => `${CONNECTION_PREFIX}${c.id}` === id)
+    if (connection) saveConnection({ ...connection, encryptedApiKey: envelope })
   } else {
     useSettingsStore.getState().updateRemoteProvider(id, { encryptedApiKey: envelope })
   }

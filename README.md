@@ -12,6 +12,13 @@ Write German, get inline CEFR-aware corrections with color-coded error highlight
 
 ## Features
 
+### OpenAI-compatible connections (0.10.0)
+
+- Any number of connections (Ollama `/v1`, LM Studio, llama.cpp, Jan, vLLM, OpenRouter, Groq or manual), with connection test and model listing.
+- A model switcher stays in the header when more than one model is available.
+- API keys are optional and encrypted with the master password. A stored key is dropped if the connection moves to another server.
+- A connection with a voice model reads texts through `/audio/speech`.
+
 ### Translation (0.9.0)
 
 - Joins hard-wrapped lines (pasted PDF or email text) before translating; can be turned off.

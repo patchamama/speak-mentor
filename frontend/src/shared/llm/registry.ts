@@ -25,6 +25,8 @@ export function buildProvider(config: LLMConfig, options: BuildProviderOptions =
   switch (config.provider) {
     case 'ollama':
       return new OllamaProvider(config)
+    case 'compatible':
+      return new OpenAIProvider(config, apiKey)
     case 'openai':
       if (useBackend) return new BackendProxyProvider('openai', config.model)
       if (!apiKey) throw new ProviderLockedError('openai')
@@ -45,4 +47,5 @@ export const PROVIDER_LABELS: Record<LLMProviderId, string> = {
   openai: 'OpenAI',
   anthropic: 'Anthropic',
   gemini: 'Google Gemini',
+  compatible: 'OpenAI-compatible API',
 }

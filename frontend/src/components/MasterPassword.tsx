@@ -3,7 +3,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/shared/ui/Button'
 import { Spinner } from '@/shared/ui/Spinner'
-import { MIN_PASSWORD_LENGTH, getPasswordHint, migrateSecret, unlockVault, type SecretId } from '@/shared/crypto/vault'
+import { MIN_PASSWORD_LENGTH, getPasswordHint, migrateSecret, secretName, unlockVault, type SecretId } from '@/shared/crypto/vault'
 import { refreshHistory } from '@/shared/storage'
 import { useUnlockStore } from '@/stores/unlockStore'
 import { useHasStoredSecrets } from './secretHooks'
@@ -113,7 +113,7 @@ function UnlockForm() {
           const { failed } = await unlockVault(password)
           void refreshHistory()
           if (failed.length > 0) {
-            toast.warning(t('Usan otra contraseña: {names}.', { names: failed.join(', ') }))
+            toast.warning(t('Usan otra contraseña: {names}.', { names: failed.map(secretName).join(', ') }))
           } else {
             toast.success(t('Claves desbloqueadas'))
           }

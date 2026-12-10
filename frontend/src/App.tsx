@@ -7,6 +7,7 @@ import { TranslationContainer } from './features/translation/TranslationContaine
 import { HistoryContainer } from './features/history/HistoryContainer'
 import { SettingsContainer } from './features/settings/SettingsContainer'
 import { CommonErrorsView } from './features/common-errors/CommonErrorsView'
+import { ModelSwitcher } from './components/ModelSwitcher'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useHasStoredSecrets, useVaultOpen } from './components/secretHooks'
 import { useThemeStore } from './stores/themeStore'
@@ -70,7 +71,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b px-6 py-3 flex items-center justify-between">
+      <header className="border-b px-6 py-3 flex items-center justify-between flex-wrap gap-2">
         <h1 className="text-xl font-semibold">Speak Mentor</h1>
         <nav className="flex items-center gap-1" role="navigation" aria-label={t('Navegación principal')}>
           {(['correction', 'translation', 'common-errors', 'stats', 'settings'] as Page[]).map((p) => (
@@ -87,7 +88,8 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <ModelSwitcher />
           <select
             aria-label="Idioma / Sprache"
             value={language}

@@ -26,11 +26,23 @@ export function useActiveLLMProvider(): {
   const ollama = useSettingsStore((s) => s.ollama)
   const remoteProviders = useSettingsStore((s) => s.remoteProviders)
   const decryptedKeys = useUnlockStore((s) => s.decryptedKeys)
+  const connections = useSettingsStore((s) => s.connections)
+  const activeConnectionId = useSettingsStore((s) => s.activeConnectionId)
+  const connectionKeys = useUnlockStore((s) => s.connectionKeys)
 
   return useMemo(() => {
     if (activeProvider === 'ollama') {
       const config: LLMConfig = { provider: 'ollama', ...ollama }
       return { provider: buildProvider(config), locked: null, config }
+    }
+
+    if (activeProvider === 'compatible') {
+      const connection = connections.find((c) => c.id === activeConnectionId) ?? connections[0]
+      if (!connection?.model) return { provider: null, locked: activeProvider, config: null }
+      const config: LLMConfig = { provider: 'compatible', model: connection.model, baseUrl: connection.baseUrl }
+      const apiKey = connectionKeys[connection.id]
+      if (connection.encryptedApiKey && !apiKey) return { provider: null, locked: activeProvider, config }
+      return { provider: buildProvider(config, { apiKey }), locked: null, config }
     }
 
     const entry = remoteProviders[activeProvider]
@@ -70,7 +82,7 @@ export function useActiveLLMProvider(): {
       }
       throw err
     }
-  }, [activeProvider, ollama, remoteProviders, decryptedKeys])
+  }, [activeProvider, ollama, remoteProviders, decryptedKeys, connections, activeConnectionId, connectionKeys])
 }
 
 const NO_BACKEND_KEYS: BackendProviderAvailability = { openai: false, anthropic: false, gemini: false }

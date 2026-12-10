@@ -9,7 +9,19 @@ import { DEFAULT_PIPELINE_CONFIG } from '@/shared/types'
 import type { LLMProviderId } from '@/shared/llm/types'
 import type { EncryptedSecret } from '@/shared/crypto/secret'
 
-export type RemoteProviderId = Exclude<LLMProviderId, 'ollama'>
+export type RemoteProviderId = Exclude<LLMProviderId, 'ollama' | 'compatible'>
+
+export interface Connection {
+  id: string
+  name: string
+  baseUrl: string
+  /** Models offered in the header switcher. */
+  models: string[]
+  model: string
+  encryptedApiKey?: EncryptedSecret
+  ttsModel?: string
+  ttsVoice?: string
+}
 
 export interface RemoteProviderEntry {
   // Encrypted local key (PBKDF2 + AES-GCM). Optional when useBackend is true —
@@ -57,6 +69,11 @@ interface SettingsState {
   setPipeline: (config: Partial<CorrectionPipelineConfig>) => void
   setLastCorrectionLevel: (level: CEFRLevel) => void
   setLastTranslationLevel: (level: CEFRLevel) => void
+  connections: Connection[]
+  activeConnectionId: string | null
+  saveConnection: (connection: Connection) => void
+  removeConnection: (id: string) => void
+  selectModel: (connectionId: string, model: string) => void
   translationOptions: TranslationOptions
   setTranslationOptions: (patch: Partial<TranslationOptions>) => void
 }
@@ -66,6 +83,14 @@ export interface TranslationOptions {
   simplify: boolean
   customize: boolean
   instructions: string
+}
+
+export function originOf(url: string): string {
+  try {
+    return new URL(url).origin
+  } catch {
+    return url
+  }
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -128,6 +153,30 @@ export const useSettingsStore = create<SettingsState>()(
         set((state) => ({ pipeline: { ...state.pipeline, ...config } })),
       setLastCorrectionLevel: (level) => set({ lastCorrectionLevel: level }),
       setLastTranslationLevel: (level) => set({ lastTranslationLevel: level }),
+      connections: [],
+      activeConnectionId: null,
+      saveConnection: (connection) =>
+        set((state) => {
+          const previous = state.connections.find((c) => c.id === connection.id)
+          if (!previous) return { connections: [...state.connections, connection] }
+          // A stored key never follows the connection to a different server.
+          const leaksKey =
+            originOf(previous.baseUrl) !== originOf(connection.baseUrl) &&
+            connection.encryptedApiKey === previous.encryptedApiKey
+          const next = leaksKey ? { ...connection, encryptedApiKey: undefined } : connection
+          return { connections: state.connections.map((c) => (c.id === next.id ? next : c)) }
+        }),
+      removeConnection: (id) =>
+        set((state) => ({
+          connections: state.connections.filter((c) => c.id !== id),
+          ...(state.activeConnectionId === id && { activeConnectionId: null, activeProvider: 'ollama' as const }),
+        })),
+      selectModel: (connectionId, model) =>
+        set((state) => ({
+          activeProvider: 'compatible',
+          activeConnectionId: connectionId,
+          connections: state.connections.map((c) => (c.id === connectionId ? { ...c, model } : c)),
+        })),
       translationOptions: { joinLines: true, simplify: false, customize: false, instructions: '' },
       setTranslationOptions: (patch) =>
         set((state) => ({ translationOptions: { ...state.translationOptions, ...patch } })),

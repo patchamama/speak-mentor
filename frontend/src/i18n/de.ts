@@ -334,5 +334,12 @@ export const de: Record<string, string> = {
   "Texto óptimo ({level})": "Optimaler Text ({level})",
   "Generando el texto óptimo...": "Optimaler Text wird erstellt...",
   "No se pudo generar el texto óptimo.": "Der optimale Text konnte nicht erstellt werden.",
-  "Generar para {level}": "Für {level} erstellen"
+  "Generar para {level}": "Für {level} erstellen",
+  "Parar": "Stoppen",
+  "Escuchar": "Anhören",
+  "Unir líneas cortadas": "Umbrochene Zeilen verbinden",
+  "Simplificar oraciones": "Sätze vereinfachen",
+  "Personalizar instrucciones": "Anweisungen anpassen",
+  "Ejemplo: usa un tono informal y tutea al lector.": "Beispiel: Verwende einen lockeren Ton und duze die Leser.",
+  "Instrucciones adicionales": "Zusätzliche Anweisungen"
 }

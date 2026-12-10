@@ -22,7 +22,7 @@ interface UseTranslationReturn {
 }
 
 export function useTranslation(): UseTranslationReturn {
-  const { modelParams, prompts, setLastTranslationLevel } = useSettingsStore()
+  const { modelParams, prompts, setLastTranslationLevel, translationOptions } = useSettingsStore()
   const { provider, locked, config } = useActiveLLMProvider()
   const [result, setResult] = useState<TranslationResponse | null>(null)
   const [rawError, setRawError] = useState<string | null>(null)
@@ -50,6 +50,8 @@ export function useTranslation(): UseTranslationReturn {
         systemOverride: prompts.translationSystem,
         explanationLang: getLanguage(),
         modelParams,
+        simplify: translationOptions.simplify,
+        extraInstructions: translationOptions.customize ? translationOptions.instructions : undefined,
       })
       const response = await translateText(provider, prompt)
       setResult(response)

@@ -8,6 +8,9 @@ import { InputHistory } from '@/shared/ui/InputHistory'
 import { useInputHistory } from '@/shared/hooks/useInputHistory'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { cn } from '@/lib/utils'
+import { Markdown } from '@/shared/ui/Markdown'
+import { SpeakButton } from '@/shared/speech/SpeakButton'
+import { reflowText } from './reflowText'
 import type { CEFRLevel, Lang } from '@/shared/types'
 import type { TranslationResponse } from '@/shared/ollama/schemas'
 
@@ -42,7 +45,7 @@ const NOTE_TYPE_LABELS: Record<string, string> = {
 export function TranslationView({
   result, rawError, loading, saving, savedSessionId, onTranslate, onSave,
 }: TranslationViewProps) {
-  const { lastTranslationLevel } = useSettingsStore()
+  const { lastTranslationLevel, translationOptions, setTranslationOptions } = useSettingsStore()
   const [text, setText] = useState('')
   const [sourceLang, setSourceLang] = useState<Lang>('de')
   const [targetLang, setTargetLang] = useState<Lang>('es')
@@ -60,8 +63,8 @@ export function TranslationView({
     if (!text.trim()) return
     setShowAlternatives(false)
     push(text)
-    onTranslate(text, sourceLang, targetLang, level)
-  }, [text, sourceLang, targetLang, level, onTranslate, push])
+    onTranslate(translationOptions.joinLines ? reflowText(text) : text, sourceLang, targetLang, level)
+  }, [text, sourceLang, targetLang, level, onTranslate, push, translationOptions.joinLines])
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') handleSubmit()
@@ -127,6 +130,32 @@ export function TranslationView({
           onKeyDown={handleKeyDown}
           aria-label={t('Texto en {language} para traducir', { language: t(LANG_LABELS[sourceLang]) })}
         />
+        <div className="flex items-center gap-4 flex-wrap text-sm">
+          {([
+            ['joinLines', t('Unir líneas cortadas')],
+            ['simplify', t('Simplificar oraciones')],
+            ['customize', t('Personalizar instrucciones')],
+          ] as const).map(([key, label]) => (
+            <label key={key} className="flex items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={translationOptions[key]}
+                onChange={(e) => setTranslationOptions({ [key]: e.target.checked })}
+              />
+              {label}
+            </label>
+          ))}
+          <SpeakButton text={text} lang={sourceLang} />
+        </div>
+        {translationOptions.customize && (
+          <textarea
+            className="w-full min-h-[70px] rounded-md border border-input bg-background px-3 py-2 text-sm resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            placeholder={t('Ejemplo: usa un tono informal y tutea al lector.')}
+            value={translationOptions.instructions}
+            onChange={(e) => setTranslationOptions({ instructions: e.target.value })}
+            aria-label={t('Instrucciones adicionales')}
+          />
+        )}
         <div className="flex items-center gap-3 flex-wrap">
           <Button onClick={handleSubmit} disabled={loading || !text.trim()} aria-busy={loading}>
             {loading ? <><Spinner className="mr-2" />{t('Traduciendo...')} {elapsed}s</> : t('Traducir')}
@@ -183,8 +212,11 @@ export function TranslationView({
         <div className="space-y-4" aria-live="polite" aria-label={t('Resultado de traducción')}>
           {/* Primary translation */}
           <div className="rounded-lg border bg-muted/30 p-5 space-y-2">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('Traducción')}</p>
-            <p className="text-base leading-relaxed">{result.translation}</p>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('Traducción')}</p>
+              <SpeakButton text={result.translation} lang={result.target_lang === 'de' ? 'de' : 'es'} />
+            </div>
+            <Markdown className="text-base">{result.translation}</Markdown>
           </div>
 
           {/* Alternatives */}

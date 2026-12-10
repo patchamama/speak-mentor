@@ -1,3 +1,4 @@
+import { Markdown } from '@/shared/ui/Markdown'
 import { msg, t } from '@/i18n'
 import { useState } from 'react'
 import { Spinner } from '@/shared/ui/Spinner'
@@ -368,7 +369,7 @@ export function HistoryView({ initialTab = 'sessions', onUnlock }: HistoryViewPr
                       </div>
                       <div className="rounded-lg bg-muted/30 p-4 space-y-2">
                         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('Traducción')}</p>
-                        <p className="text-sm leading-relaxed whitespace-pre-wrap">{detail.output_text}</p>
+                        <Markdown className="text-sm">{detail.output_text ?? ''}</Markdown>
                       </div>
                     </>
                   )}

@@ -57,6 +57,15 @@ interface SettingsState {
   setPipeline: (config: Partial<CorrectionPipelineConfig>) => void
   setLastCorrectionLevel: (level: CEFRLevel) => void
   setLastTranslationLevel: (level: CEFRLevel) => void
+  translationOptions: TranslationOptions
+  setTranslationOptions: (patch: Partial<TranslationOptions>) => void
+}
+
+export interface TranslationOptions {
+  joinLines: boolean
+  simplify: boolean
+  customize: boolean
+  instructions: string
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -119,6 +128,9 @@ export const useSettingsStore = create<SettingsState>()(
         set((state) => ({ pipeline: { ...state.pipeline, ...config } })),
       setLastCorrectionLevel: (level) => set({ lastCorrectionLevel: level }),
       setLastTranslationLevel: (level) => set({ lastTranslationLevel: level }),
+      translationOptions: { joinLines: true, simplify: false, customize: false, instructions: '' },
+      setTranslationOptions: (patch) =>
+        set((state) => ({ translationOptions: { ...state.translationOptions, ...patch } })),
     }),
     {
       name: 'speak-mentor-settings',

@@ -12,6 +12,14 @@ Write German, get inline CEFR-aware corrections with color-coded error highlight
 
 ## Features
 
+### Translation (0.9.0)
+
+- Joins hard-wrapped lines (pasted PDF or email text) before translating; can be turned off.
+- Markdown output with subtitles for long texts.
+- Optional sentence simplification and custom instructions.
+- Reads the source and the translation aloud with the browser voices.
+
+
 | Feature | Details |
 |---|---|
 | **Correction pipeline (DE→DE)** | 3-pass pipeline: grammar correction → vocabulary cards → targeted exercises |

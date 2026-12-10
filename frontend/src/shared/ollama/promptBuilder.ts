@@ -47,6 +47,8 @@ interface VerificationPromptInput {
 
 interface TranslationPromptInput {
   mode: 'translation'
+  simplify?: boolean
+  extraInstructions?: string
   text: string
   sourceLang: Lang
   targetLang: Lang
@@ -107,6 +109,14 @@ const LANG_FULL: Record<Lang, string> = {
   es: 'Spanish',
   de: 'German',
 }
+
+// Appended at build time so users with a saved system prompt get these rules too.
+const TRANSLATION_FORMAT_RULES = `OUTPUT FORMAT (overrides any conflicting rule above):
+- "translation" is a Markdown string. Separate paragraphs with blank lines and keep lists as lists.
+- When the source has three or more paragraphs, add short "##" subtitles in the target language. Subtitles must not add information.
+- The literal-token rule does not apply to Markdown syntax.`
+
+const TRANSLATION_SIMPLIFY_RULES = `SIMPLIFY: Use short, simple sentences and common words in "translation". Keep every fact, name, number and nuance of the source; never add or drop information.`
 
 function applyBaseVars(template: string, level: CEFRLevel, lang: Lang): string {
   return template
@@ -224,8 +234,14 @@ export function buildPrompt(input: PromptInput): BuiltPrompt {
     explanationLang,
   ).replaceAll('{{SOURCE_LANG}}', input.sourceLang).replaceAll('{{TARGET_LANG}}', input.targetLang)
 
+  const extra = input.extraInstructions?.trim()
   return {
-    system,
+    system: [
+      system,
+      TRANSLATION_FORMAT_RULES,
+      input.simplify ? TRANSLATION_SIMPLIFY_RULES : '',
+      extra ? `ADDITIONAL USER INSTRUCTIONS (keep the JSON schema):\n${extra}` : '',
+    ].filter(Boolean).join('\n\n'),
     user: `SOURCE_LANG: ${input.sourceLang}\nTARGET_LANG: ${input.targetLang}\nLEVEL: ${input.level}\nTEXT: ${input.text}\nEXPLANATION_LANG: ${explanationLang}`,
     ...baseOpts,
   }

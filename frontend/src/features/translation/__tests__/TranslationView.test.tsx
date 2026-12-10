@@ -76,3 +76,27 @@ describe('TranslationView', () => {
     expect(screen.getByText('Estructura simple para A2.')).toBeDefined()
   })
 })
+
+describe('TranslationView options', () => {
+  const idle = { rawError: null, loading: false, saving: false, savedSessionId: null, onSave: vi.fn() }
+
+  it('joins broken lines before translating', () => {
+    const onTranslate = vi.fn()
+    render(<TranslationView {...idle} result={null} onTranslate={onTranslate} />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Hallo\nWelt' } })
+    fireEvent.click(screen.getByText('Traducir'))
+    expect(onTranslate).toHaveBeenCalledWith('Hallo Welt', 'de', 'es', 'B1')
+  })
+
+  it('renders the translation as Markdown', () => {
+    render(<TranslationView {...idle} result={{ ...mockResult, translation: '## Titel\n\nText' }} onTranslate={vi.fn()} />)
+    expect(screen.getByRole('heading', { name: 'Titel' })).toBeDefined()
+  })
+
+  it('shows the instructions box only when customizing', () => {
+    render(<TranslationView {...idle} result={null} onTranslate={vi.fn()} />)
+    expect(screen.queryByLabelText('Instrucciones adicionales')).toBeNull()
+    fireEvent.click(screen.getByLabelText('Personalizar instrucciones'))
+    expect(screen.getByLabelText('Instrucciones adicionales')).toBeDefined()
+  })
+})

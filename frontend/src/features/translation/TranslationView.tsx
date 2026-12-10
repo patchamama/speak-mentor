@@ -69,6 +69,7 @@ export function TranslationView({
     setPreview(text)
   }, [text])
   const elapsed = useElapsedTimer(loading)
+  const opus = translationOptions.engine === 'opus'
 
   return (
     <div className="space-y-6">
@@ -124,6 +125,17 @@ export function TranslationView({
           aria-label={t('Texto en {language} para traducir', { language: t(LANG_LABELS[sourceLang]) })}
         />
         <div className="flex items-center gap-4 flex-wrap text-sm">
+          <label className="flex items-center gap-1.5">
+            {t('Traductor')}
+            <select
+              value={translationOptions.engine ?? 'llm'}
+              onChange={(e) => setTranslationOptions({ engine: e.target.value as 'llm' | 'opus' })}
+              className="text-xs rounded-md border border-input bg-background px-1.5 py-1"
+            >
+              <option value="llm">{t('LLM activo')}</option>
+              <option value="opus">{t('OPUS-MT (en el navegador, sin LLM)')}</option>
+            </select>
+          </label>
           {([
             ['joinLines', t('Unir líneas cortadas')],
             ['simplify', t('Simplificar oraciones')],
@@ -133,6 +145,7 @@ export function TranslationView({
               <input
                 type="checkbox"
                 checked={translationOptions[key]}
+                disabled={opus && key !== 'joinLines'}
                 onChange={(e) => setTranslationOptions({ [key]: e.target.checked })}
               />
               {label}
@@ -144,7 +157,12 @@ export function TranslationView({
           lang={sourceLang}
           onText={(spoken) => setText((current) => (current ? `${current} ${spoken}` : spoken))}
         />
-        {translationOptions.customize && (
+        {opus && (
+          <p className="text-xs text-muted-foreground">
+            {t('OPUS-MT no admite instrucciones: simplificar y personalizar necesitan un LLM. Descarga unos 110 MB por dirección la primera vez.')}
+          </p>
+        )}
+        {translationOptions.customize && !opus && (
           <textarea
             className="w-full min-h-[70px] rounded-md border border-input bg-background px-3 py-2 text-sm resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             placeholder={t('Ejemplo: usa un tono informal y tutea al lector.')}

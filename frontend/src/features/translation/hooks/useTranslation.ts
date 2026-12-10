@@ -6,7 +6,7 @@ import { translateText, OllamaParseError } from '@/shared/ollama/client'
 import { saveSession } from '@/shared/storage'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useActiveLLMProvider } from '@/shared/llm/hooks'
-import { PROVIDER_LABELS } from '@/shared/llm/registry'
+import { opusModel, translateWithOpus } from '../opus'
 import type { CEFRLevel, Lang } from '@/shared/types'
 import type { TranslationResponse } from '@/shared/ollama/schemas'
 
@@ -23,7 +23,8 @@ interface UseTranslationReturn {
 
 export function useTranslation(): UseTranslationReturn {
   const { modelParams, prompts, setLastTranslationLevel, translationOptions } = useSettingsStore()
-  const { provider, locked, config } = useActiveLLMProvider()
+  const { provider, config } = useActiveLLMProvider()
+  const [usedModel, setUsedModel] = useState<string>()
   const [result, setResult] = useState<TranslationResponse | null>(null)
   const [rawError, setRawError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -31,20 +32,28 @@ export function useTranslation(): UseTranslationReturn {
   const [savedSessionId, setSavedSessionId] = useState<number | null>(null)
 
   const translate = async (text: string, sourceLang: Lang, targetLang: Lang, level: CEFRLevel) => {
-    if (!provider) {
-      toast.error(
-        locked
-          ? t('{name} está bloqueado o sin configurar: introduce la clave maestra en Configuración → Conexión y almacenamiento.', { name: PROVIDER_LABELS[locked] })
-          : t('Configura un proveedor de LLM en Configuración → Conexión y almacenamiento.'),
-      )
-      return
-    }
     setLoading(true)
     setRawError(null)
     setResult(null)
     setSavedSessionId(null)
     setLastTranslationLevel(level)
+
+    const translateOffline = async () => {
+      try {
+        setResult(await translateWithOpus(text, sourceLang, targetLang, level))
+        setUsedModel(opusModel(sourceLang, targetLang))
+      } catch (err) {
+        toast.error(t('OPUS-MT no pudo traducir: {message}', { message: err instanceof Error ? err.message : String(err) }))
+      }
+    }
+    const fallBack = async () => {
+      toast.warning(t('No hay un LLM disponible: se traduce con OPUS-MT en el navegador.'))
+      await translateOffline()
+    }
+
     try {
+      if (translationOptions.engine === 'opus') return await translateOffline()
+      if (!provider) return await fallBack()
       const prompt = buildPrompt({
         mode: 'translation', text, sourceLang, targetLang, level,
         systemOverride: prompts.translationSystem,
@@ -53,14 +62,14 @@ export function useTranslation(): UseTranslationReturn {
         simplify: translationOptions.simplify,
         extraInstructions: translationOptions.customize ? translationOptions.instructions : undefined,
       })
-      const response = await translateText(provider, prompt)
-      setResult(response)
+      setResult(await translateText(provider, prompt))
+      setUsedModel(config?.model)
     } catch (err) {
       if (err instanceof OllamaParseError) {
         setRawError(err.rawOutput)
         toast.error(t('El modelo devolvió una respuesta inválida.'))
       } else {
-        toast.error(t('Error al conectar con el proveedor. Revisa la configuración.'))
+        await fallBack()
       }
     } finally {
       setLoading(false)
@@ -79,7 +88,7 @@ export function useTranslation(): UseTranslationReturn {
         input_text: text,
         output_text: result.translation,
         raw_llm: JSON.stringify(result),
-        model: config?.model,
+        model: usedModel,
         errors: [],
       })
       setSavedSessionId(session_id)

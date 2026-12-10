@@ -12,6 +12,13 @@ Write German, get inline CEFR-aware corrections with color-coded error highlight
 
 ## Features
 
+### Translation without an LLM (0.13.0)
+
+- "Translator" selector in the Translation tab: active LLM or OPUS-MT (`Xenova/opus-mt-de-es`, `es-de`).
+- OPUS-MT runs in the browser on the CPU (WASM, 8-bit), about 110 MB per direction.
+- It is used automatically when no LLM is configured or reachable.
+- It takes no prompt: no level adaptation, simplification, custom instructions or notes.
+
 ### In-browser text models (0.12.0)
 
 - Gemma 3 1B or Qwen 2.5 (0.5B, 1.5B) run inside the browser: no server, no key, no cost.

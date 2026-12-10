@@ -28,7 +28,14 @@ if (wasm) {
 // Only one model stays in memory.
 let loaded: { key: string; pipe: Pipe } | null = null
 
+const PIPELINE_TASK = {
+  transcribe: 'automatic-speech-recognition',
+  generate: 'text-generation',
+  translate: 'translation',
+} as const
+
 function dtypeFor({ task, model }: AiRequest, device: Device) {
+  if (task === 'translate') return 'q8'
   if (task === 'transcribe') {
     return device === 'webgpu' ? { encoder_model: 'fp32', decoder_model_merged: 'q4' } : 'q8'
   }
@@ -51,7 +58,7 @@ async function load({ id, request, forceCpu }: AiJob): Promise<Pipe> {
   await loaded?.pipe.dispose()
   loaded = null
 
-  const task = request.task === 'transcribe' ? 'automatic-speech-recognition' : 'text-generation'
+  const task = PIPELINE_TASK[request.task]
   const create = (device: Device) =>
     pipeline(task, request.model, {
       device,
@@ -63,7 +70,8 @@ async function load({ id, request, forceCpu }: AiJob): Promise<Pipe> {
       },
     }) as unknown as Promise<Pipe>
 
-  const device = await pickDevice(forceCpu)
+  // OPUS-MT is small and its 8-bit weights are meant for the CPU.
+  const device = await pickDevice(forceCpu || request.task === 'translate')
   // After a failed GPU session the library cannot create another one, so the client starts a new worker.
   const pipe = await create(device).catch((error: unknown) => {
     throw device === 'webgpu' ? new GpuFailedError() : error
@@ -83,6 +91,10 @@ async function run(job: AiJob): Promise<string> {
       stride_length_s: 5,
     })) as { text: string }
     return output.text
+  }
+  if (request.task === 'translate') {
+    const output = (await pipe(request.text, {})) as { translation_text: string }[]
+    return output[0].translation_text
   }
   const output = (await pipe(request.messages, {
     max_new_tokens: request.maxNewTokens,

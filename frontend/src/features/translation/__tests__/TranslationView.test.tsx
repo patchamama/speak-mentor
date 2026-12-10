@@ -113,3 +113,17 @@ describe('TranslationView input preview', () => {
     expect(screen.getByText('Zweiter', { selector: 'p' })).toBeDefined()
   })
 })
+
+describe('TranslationView translator choice', () => {
+  it('disables the prompt options when OPUS-MT is chosen', () => {
+    render(
+      <TranslationView result={null} rawError={null} loading={false} saving={false} savedSessionId={null} onTranslate={vi.fn()} onSave={vi.fn()} />
+    )
+    fireEvent.change(screen.getByLabelText('Traductor'), { target: { value: 'opus' } })
+    expect(screen.getByLabelText<HTMLInputElement>('Simplificar oraciones').disabled).toBe(true)
+    expect(screen.getByLabelText<HTMLInputElement>('Personalizar instrucciones').disabled).toBe(true)
+    expect(screen.getByLabelText<HTMLInputElement>('Unir líneas cortadas').disabled).toBe(false)
+    expect(screen.queryByLabelText('Instrucciones adicionales')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Traductor'), { target: { value: 'llm' } })
+  })
+})

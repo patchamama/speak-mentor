@@ -87,6 +87,8 @@ interface SettingsState {
 }
 
 export interface TranslationOptions {
+  /** `opus` translates in the browser without any LLM. Absent means `llm`. */
+  engine?: 'llm' | 'opus'
   joinLines: boolean
   simplify: boolean
   customize: boolean

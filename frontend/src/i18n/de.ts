@@ -378,5 +378,12 @@ export const de: Record<string, string> = {
   "Modelo listo": "Modell bereit",
   "Gratis y sin servidor: el modelo se descarga una vez y corre en tu equipo (GPU con WebGPU, si no CPU). La calidad es bastante menor que con Ollama, sobre todo en corrección y ejercicios.": "Kostenlos und ohne Server: Das Modell wird einmal geladen und läuft auf deinem Rechner (GPU mit WebGPU, sonst CPU). Die Qualität ist deutlich geringer als mit Ollama, besonders bei Korrektur und Übungen.",
   "Preparando...": "Wird vorbereitet...",
-  "Descargar y usar": "Herunterladen und verwenden"
+  "Descargar y usar": "Herunterladen und verwenden",
+  "Traducido con OPUS-MT: sin adaptación al nivel ni notas.": "Mit OPUS-MT übersetzt: ohne Niveauanpassung und Anmerkungen.",
+  "OPUS-MT no pudo traducir: {message}": "OPUS-MT konnte nicht übersetzen: {message}",
+  "No hay un LLM disponible: se traduce con OPUS-MT en el navegador.": "Kein LLM verfügbar: Es wird mit OPUS-MT im Browser übersetzt.",
+  "Traductor": "Übersetzer",
+  "LLM activo": "Aktives LLM",
+  "OPUS-MT (en el navegador, sin LLM)": "OPUS-MT (im Browser, ohne LLM)",
+  "OPUS-MT no admite instrucciones: simplificar y personalizar necesitan un LLM. Descarga unos 110 MB por dirección la primera vez.": "OPUS-MT nimmt keine Anweisungen an: Vereinfachen und Anpassen brauchen ein LLM. Beim ersten Mal werden etwa 110 MB pro Richtung geladen."
 }

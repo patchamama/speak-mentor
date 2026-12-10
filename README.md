@@ -12,6 +12,13 @@ Write German, get inline CEFR-aware corrections with color-coded error highlight
 
 ## Features
 
+### In-browser text models (0.12.0)
+
+- Gemma 3 1B or Qwen 2.5 (0.5B, 1.5B) run inside the browser: no server, no key, no cost.
+- One download of 0.5-1.8 GB; WebGPU when available, otherwise CPU (slow).
+- Translation works well for everyday text. Correction and exercises are best effort.
+- The ONNX Runtime files are loaded from the jsDelivr CDN.
+
 ### Dictation (0.11.0)
 
 - Microphone or audio file in Translation and Correction.

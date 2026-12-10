@@ -1,6 +1,6 @@
 import type { BuiltPrompt } from '@/shared/ollama/promptBuilder'
 
-export type LLMProviderId = 'ollama' | 'openai' | 'anthropic' | 'gemini' | 'compatible'
+export type LLMProviderId = 'ollama' | 'openai' | 'anthropic' | 'gemini' | 'compatible' | 'browser'
 
 export interface LLMModel {
   name: string
@@ -44,7 +44,13 @@ export interface CompatibleProviderConfig {
   baseUrl: string
 }
 
+export interface BrowserProviderConfig {
+  provider: 'browser'
+  model: string
+}
+
 export type LLMConfig =
+  | BrowserProviderConfig
   | CompatibleProviderConfig
   | OllamaProviderConfig
   | OpenAIProviderConfig

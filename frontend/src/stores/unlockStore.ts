@@ -5,7 +5,7 @@ import type { LLMProviderId } from '@/shared/llm/types'
 // localStorage. Lost on tab close / hard reload — the user re-enters the master
 // password on next session.
 
-type RemoteProviderId = Exclude<LLMProviderId, 'ollama' | 'compatible'>
+type RemoteProviderId = Exclude<LLMProviderId, 'ollama' | 'compatible' | 'browser'>
 
 interface UnlockState {
   masterPassword: string | null

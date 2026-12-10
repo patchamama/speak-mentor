@@ -9,7 +9,7 @@ import { DEFAULT_PIPELINE_CONFIG } from '@/shared/types'
 import type { LLMProviderId } from '@/shared/llm/types'
 import type { EncryptedSecret } from '@/shared/crypto/secret'
 
-export type RemoteProviderId = Exclude<LLMProviderId, 'ollama' | 'compatible'>
+export type RemoteProviderId = Exclude<LLMProviderId, 'ollama' | 'compatible' | 'browser'>
 
 export interface Connection {
   id: string
@@ -73,6 +73,10 @@ interface SettingsState {
   /** `browser:<model>` or `connection:<id>`. */
   transcriptionEngine: string
   setTranscriptionEngine: (engine: string) => void
+  browserModel: string
+  /** Browser models the user has chosen at least once; offered in the header switcher. */
+  browserModels: string[]
+  selectBrowserModel: (model: string) => void
   connections: Connection[]
   activeConnectionId: string | null
   saveConnection: (connection: Connection) => void
@@ -159,6 +163,14 @@ export const useSettingsStore = create<SettingsState>()(
       setLastTranslationLevel: (level) => set({ lastTranslationLevel: level }),
       transcriptionEngine: 'browser:onnx-community/whisper-base',
       setTranscriptionEngine: (transcriptionEngine) => set({ transcriptionEngine }),
+      browserModel: 'onnx-community/gemma-3-1b-it-ONNX',
+      browserModels: [],
+      selectBrowserModel: (model) =>
+        set((state) => ({
+          activeProvider: 'browser',
+          browserModel: model,
+          browserModels: state.browserModels.includes(model) ? state.browserModels : [...state.browserModels, model],
+        })),
       connections: [],
       activeConnectionId: null,
       saveConnection: (connection) =>

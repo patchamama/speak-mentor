@@ -27,12 +27,18 @@ export function useActiveLLMProvider(): {
   const remoteProviders = useSettingsStore((s) => s.remoteProviders)
   const decryptedKeys = useUnlockStore((s) => s.decryptedKeys)
   const connections = useSettingsStore((s) => s.connections)
+  const browserModel = useSettingsStore((s) => s.browserModel)
   const activeConnectionId = useSettingsStore((s) => s.activeConnectionId)
   const connectionKeys = useUnlockStore((s) => s.connectionKeys)
 
   return useMemo(() => {
     if (activeProvider === 'ollama') {
       const config: LLMConfig = { provider: 'ollama', ...ollama }
+      return { provider: buildProvider(config), locked: null, config }
+    }
+
+    if (activeProvider === 'browser') {
+      const config: LLMConfig = { provider: 'browser', model: browserModel }
       return { provider: buildProvider(config), locked: null, config }
     }
 
@@ -82,7 +88,7 @@ export function useActiveLLMProvider(): {
       }
       throw err
     }
-  }, [activeProvider, ollama, remoteProviders, decryptedKeys, connections, activeConnectionId, connectionKeys])
+  }, [activeProvider, ollama, remoteProviders, decryptedKeys, connections, activeConnectionId, connectionKeys, browserModel])
 }
 
 const NO_BACKEND_KEYS: BackendProviderAvailability = { openai: false, anthropic: false, gemini: false }

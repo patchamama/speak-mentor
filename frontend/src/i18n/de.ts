@@ -374,5 +374,9 @@ export const de: Record<string, string> = {
   "Motor de transcripción": "Transkriptions-Engine",
   "Transcribiendo...": "Wird transkribiert...",
   "descargando modelo {percent}%": "Modell wird geladen {percent}%",
-  "Modelo de transcripción (opcional)": "Transkriptionsmodell (optional)"
+  "Modelo de transcripción (opcional)": "Transkriptionsmodell (optional)",
+  "Modelo listo": "Modell bereit",
+  "Gratis y sin servidor: el modelo se descarga una vez y corre en tu equipo (GPU con WebGPU, si no CPU). La calidad es bastante menor que con Ollama, sobre todo en corrección y ejercicios.": "Kostenlos und ohne Server: Das Modell wird einmal geladen und läuft auf deinem Rechner (GPU mit WebGPU, sonst CPU). Die Qualität ist deutlich geringer als mit Ollama, besonders bei Korrektur und Übungen.",
+  "Preparando...": "Wird vorbereitet...",
+  "Descargar y usar": "Herunterladen und verwenden"
 }

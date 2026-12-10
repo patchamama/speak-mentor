@@ -98,6 +98,14 @@ export interface BuiltPrompt {
   user: string
   format: 'json'
   timeout: number
+  /** Schema-free variant for small in-browser models (translation only). */
+  plain?: {
+    system: string
+    /** Placed before each part of the source text. */
+    instruction: string
+    text: string
+    envelope: { source_lang: Lang; target_lang: Lang; level: CEFRLevel }
+  }
   options: {
     temperature: number
     top_p: number
@@ -235,7 +243,21 @@ export function buildPrompt(input: PromptInput): BuiltPrompt {
   ).replaceAll('{{SOURCE_LANG}}', input.sourceLang).replaceAll('{{TARGET_LANG}}', input.targetLang)
 
   const extra = input.extraInstructions?.trim()
+  const optionalRules = [
+    input.simplify ? TRANSLATION_SIMPLIFY_RULES : '',
+    extra ? `ADDITIONAL USER INSTRUCTIONS:\n${extra}` : '',
+  ]
   return {
+    plain: {
+      system: [
+        `You are a translation engine, ${LANG_FULL[input.sourceLang]} to ${LANG_FULL[input.targetLang]}, using CEFR ${input.level} vocabulary and grammar.`,
+        'Output only the translation, in Markdown. No introduction, no explanations, no vocabulary lists, no notes. Keep paragraphs and lists. Never add or omit information.',
+        ...optionalRules,
+      ].filter(Boolean).join('\n\n'),
+      instruction: `Translate into ${LANG_FULL[input.targetLang]}. Output only the translation.`,
+      text: input.text,
+      envelope: { source_lang: input.sourceLang, target_lang: input.targetLang, level: input.level },
+    },
     system: [
       system,
       TRANSLATION_FORMAT_RULES,

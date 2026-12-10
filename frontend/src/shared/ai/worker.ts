@@ -1,11 +1,11 @@
 // Runs models off the main thread. WebGPU when available, otherwise CPU (WASM).
 import { pipeline } from '@huggingface/transformers'
-import type { AiRequest, AiResponse, Device } from './protocol'
+import type { AiJob, AiRequest, AiResponse, Device } from './protocol'
 
 type Pipe = ((input: unknown, options: object) => Promise<unknown>) & { dispose: () => Promise<void> }
 
 const scope = self as unknown as {
-  onmessage: (event: MessageEvent<{ id: number; request: AiRequest }>) => void
+  onmessage: (event: MessageEvent<AiJob>) => void
   postMessage: (message: AiResponse) => void
 }
 
@@ -20,7 +20,16 @@ function dtypeFor({ task, model }: AiRequest, device: Device) {
   return device === 'webgpu' || /gemma/i.test(model) ? 'q4' : 'q8'
 }
 
-async function load(id: number, request: AiRequest): Promise<Pipe> {
+class GpuFailedError extends Error {}
+
+// `navigator.gpu` can exist without a usable adapter (blocked GPU, virtual machine).
+async function pickDevice(forceCpu: boolean): Promise<Device> {
+  const { gpu } = navigator as { gpu?: { requestAdapter: () => Promise<unknown> } }
+  if (forceCpu || !gpu) return 'wasm'
+  return (await gpu.requestAdapter().catch(() => null)) ? 'webgpu' : 'wasm'
+}
+
+async function load({ id, request, forceCpu }: AiJob): Promise<Pipe> {
   const key = `${request.task}:${request.model}`
   if (loaded?.key === key) return loaded.pipe
   await loaded?.pipe.dispose()
@@ -38,14 +47,18 @@ async function load(id: number, request: AiRequest): Promise<Pipe> {
       },
     }) as unknown as Promise<Pipe>
 
-  const hasGpu = 'gpu' in navigator
-  const pipe = hasGpu ? await create('webgpu').catch(() => create('wasm')) : await create('wasm')
+  const device = await pickDevice(forceCpu)
+  // After a failed GPU session the library cannot create another one, so the client starts a new worker.
+  const pipe = await create(device).catch((error: unknown) => {
+    throw device === 'webgpu' ? new GpuFailedError() : error
+  })
   loaded = { key, pipe }
   return pipe
 }
 
-async function run(id: number, request: AiRequest): Promise<string> {
-  const pipe = await load(id, request)
+async function run(job: AiJob): Promise<string> {
+  const { request } = job
+  const pipe = await load(job)
   if (request.task === 'transcribe') {
     const output = (await pipe(request.audio, {
       language: request.language,
@@ -62,10 +75,20 @@ async function run(id: number, request: AiRequest): Promise<string> {
   return output[0].generated_text.slice(-1)[0]?.content ?? ''
 }
 
-scope.onmessage = ({ data: { id, request } }) => {
-  run(id, request).then(
-    (text) => scope.postMessage({ id, type: 'result', text }),
-    (error: unknown) =>
-      scope.postMessage({ id, type: 'error', message: error instanceof Error ? error.message : String(error) }),
+// One job at a time: loading a model disposes the previous one.
+let queue: Promise<unknown> = Promise.resolve()
+
+scope.onmessage = ({ data: job }) => {
+  const { id } = job
+  queue = queue.then(() =>
+    run(job).then(
+      (text) => scope.postMessage({ id, type: 'result', text }),
+      (error: unknown) =>
+        scope.postMessage(
+          error instanceof GpuFailedError
+            ? { id, type: 'gpu-failed' }
+            : { id, type: 'error', message: error instanceof Error ? error.message : String(error) },
+        ),
+    ),
   )
 }

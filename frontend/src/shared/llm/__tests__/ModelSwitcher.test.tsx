@@ -20,3 +20,11 @@ describe('ModelSwitcher', () => {
     expect(useSettingsStore.getState().activeProvider).toBe('compatible')
   })
 })
+
+describe('ModelSwitcher with the browser provider', () => {
+  it('shows the active browser model even before it was downloaded', () => {
+    useSettingsStore.setState({ connections: [], remoteProviders: {}, browserModels: [], activeProvider: 'browser', browserModel: 'org/tiny' })
+    render(<ModelSwitcher />)
+    expect(screen.getByRole<HTMLSelectElement>('combobox').value).toBe('browser||org/tiny')
+  })
+})

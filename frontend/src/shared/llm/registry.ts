@@ -1,4 +1,5 @@
 import { AnthropicProvider } from './providers/anthropic'
+import { BrowserProvider } from './providers/browser'
 import { BackendProxyProvider } from './providers/backend'
 import { GeminiProvider } from './providers/gemini'
 import { OllamaProvider } from './providers/ollama'
@@ -25,6 +26,8 @@ export function buildProvider(config: LLMConfig, options: BuildProviderOptions =
   switch (config.provider) {
     case 'ollama':
       return new OllamaProvider(config)
+    case 'browser':
+      return new BrowserProvider(config)
     case 'compatible':
       return new OpenAIProvider(config, apiKey)
     case 'openai':
@@ -48,4 +51,5 @@ export const PROVIDER_LABELS: Record<LLMProviderId, string> = {
   anthropic: 'Anthropic',
   gemini: 'Google Gemini',
   compatible: 'OpenAI-compatible API',
+  browser: 'Browser (WebGPU/CPU)',
 }

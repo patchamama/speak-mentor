@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { useSettingsStore, DEFAULT_MODEL_PARAMS } from '@/stores/settingsStore'
 import { Button } from '@/shared/ui/Button'
 import { OllamaConnectionForm } from './components/OllamaConnectionForm'
+import { BrowserModelsSection } from './components/BrowserModelsSection'
 import { ConnectionsSection } from './components/ConnectionsSection'
 import { RemoteProviderSection } from './components/RemoteProviderSection'
 import { StorageSettings } from './components/StorageSettings'
@@ -157,6 +158,7 @@ export function SettingsView({ connectionRequest = 0 }: { connectionRequest?: nu
               <option value="gemini">{PROVIDER_LABELS.gemini}</option>
               <option value="openai">{PROVIDER_LABELS.openai}</option>
               <option value="compatible">{PROVIDER_LABELS.compatible}</option>
+              <option value="browser">{PROVIDER_LABELS.browser}</option>
             </select>
             <p className="text-xs text-muted-foreground">
               {t('Ollama corre localmente sin credenciales. Anthropic, Gemini y OpenAI funcionan directo desde el navegador (la API key se cifra con la clave maestra) o con el modelo del backend.')}
@@ -165,7 +167,8 @@ export function SettingsView({ connectionRequest = 0 }: { connectionRequest?: nu
 
           {activeProvider === 'ollama' && <OllamaConnectionForm />}
           {activeProvider === 'compatible' && <ConnectionsSection />}
-          {activeProvider !== 'ollama' && activeProvider !== 'compatible' && (
+          {activeProvider === 'browser' && <BrowserModelsSection />}
+          {activeProvider !== 'ollama' && activeProvider !== 'compatible' && activeProvider !== 'browser' && (
             <RemoteProviderSection
               key={activeProvider}
               providerId={activeProvider}

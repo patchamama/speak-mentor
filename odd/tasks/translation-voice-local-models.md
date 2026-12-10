@@ -15,7 +15,7 @@ Branch: `main` (publish per phase, approved with the plan). Delivery: one releas
 
 - T1 (S1, S2, S3, S6 browser TTS) v0.9.0 — inline — done (47ff4d9; 141 tests, lint, build, browser smoke)
 - T2 (S4, S6 model TTS) v0.10.0 — inline, independent verifier (keys: risk 2) — done (c1b94ef; 152 tests, lint, build, Ollama smoke; 1 blocker fixed and rechecked)
-- T3 (S5 transcription) v0.11.0 — inline — pending
+- T3 (S5 transcription) v0.11.0 — inline — done (f627e3a; 154 tests, lint, build, real browser transcription)
 - T4 (S5 in-browser text models) v0.12.0 — inline, independent verifier (dependencies: risk 5) — pending
 
 ## Log

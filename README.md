@@ -14,6 +14,8 @@ Write German, get inline CEFR-aware corrections with color-coded error highlight
 
 ### Translation without an LLM (0.13.0)
 
+- "Render" joins cut sentences and shows the source as Markdown (the LLM may add subtitles); translations and renders can be downloaded as `.md`.
+- Header lights for GitHub (`GH`) and the model (`LLM`); tabs holding work are framed.
 - "Translator" selector in the Translation tab: active LLM or OPUS-MT (`Xenova/opus-mt-de-es`, `es-de`).
 - OPUS-MT runs in the browser on the CPU (WASM, 8-bit), about 110 MB per direction.
 - It is used automatically when no LLM is configured or reachable.

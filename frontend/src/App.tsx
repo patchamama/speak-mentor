@@ -12,22 +12,16 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { useHasStoredSecrets, useVaultOpen } from './components/secretHooks'
 import { useThemeStore } from './stores/themeStore'
 import { useFaviconRenderer } from './shared/hooks/useFaviconProgress'
-import { useOllamaStartup, type OllamaStatus } from './shared/hooks/useOllamaStartup'
+import { useOllamaStartup } from './shared/hooks/useOllamaStartup'
 import { useBackendStatus } from './shared/hooks/useBackendStatus'
 import { useBackendStore } from './stores/backendStore'
-import { useOllamaActivityStore } from './stores/ollamaActivityStore'
+import { StatusLeds } from './components/StatusLeds'
+import { useContentStore } from './stores/contentStore'
 import { useStorageTarget } from './shared/storage/useStorageTarget'
 import { STORAGE_LABELS } from './shared/storage/resolve'
 import { getPasswordHint } from './shared/crypto/vault'
 import { useCorrectionViewStore } from './stores/correctionViewStore'
 import { cn } from './lib/utils'
-
-const STATUS_DOT: Record<OllamaStatus, { color: string; label: string }> = {
-  idle:      { color: 'bg-muted-foreground/40', label: msg('Ollama: pendiente') },
-  checking:  { color: 'bg-yellow-400 animate-pulse', label: msg('Ollama: conectando…') },
-  connected: { color: 'bg-green-500', label: msg('Ollama: conectado') },
-  error:     { color: 'bg-red-500', label: msg('Ollama: sin conexión') },
-}
 
 type Page = 'correction' | 'translation' | 'common-errors' | 'stats' | 'settings'
 
@@ -50,10 +44,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = language
   }, [language])
-  const { ollamaStatus } = useOllamaStartup()
+  useOllamaStartup()
   useBackendStatus()
   const backendStatus = useBackendStore((s) => s.status)
-  const ollamaBusy = useOllamaActivityStore((s) => s.busy)
+  const withContent = useContentStore((s) => s.pages)
   const backendFetching = useIsFetching() > 0
   const storage = useStorageTarget()
   const hasSecrets = useHasStoredSecrets()
@@ -64,10 +58,6 @@ export default function App() {
     setPage('settings')
     setConnectionRequest((n) => n + 1)
   }
-
-  const ollamaDot = ollamaBusy && ollamaStatus === 'connected'
-    ? { color: 'bg-green-400 animate-pulse', label: msg('Ollama: procesando…') }
-    : STATUS_DOT[ollamaStatus]
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -80,7 +70,9 @@ export default function App() {
               onClick={() => setPage(p)}
               aria-current={page === p ? 'page' : undefined}
               className={cn(
-                'px-3 py-1.5 text-sm rounded-md transition-colors',
+                'px-3 py-1.5 text-sm rounded-md transition-colors border',
+                // A frame marks the tabs that hold work.
+                withContent[p as keyof typeof withContent] ? 'border-primary' : 'border-transparent',
                 page === p ? 'bg-muted font-medium' : 'text-muted-foreground hover:text-foreground'
               )}
             >
@@ -107,21 +99,15 @@ export default function App() {
           >
             {dark ? '☀' : '☾'}
           </button>
-          <span
-            title={backendFetching ? t('Backend: consultando…') : `Backend: ${backendStatus}`}
-            aria-label={backendFetching ? t('Backend: consultando…') : `Backend: ${backendStatus}`}
-            className={cn('h-2 w-2 rounded-full inline-block', {
-              'bg-muted-foreground/40 animate-pulse': backendStatus === 'checking',
-              'bg-green-400 animate-pulse': backendStatus === 'available' && backendFetching,
-              'bg-green-500': backendStatus === 'available' && !backendFetching,
-              'bg-red-500': backendStatus === 'unavailable',
-            })}
-          />
-          <span
-            title={t(ollamaDot.label)}
-            aria-label={t(ollamaDot.label)}
-            className={cn('h-2 w-2 rounded-full inline-block', ollamaDot.color)}
-          />
+          {/* The local backend is optional: its light shows only when it is there. */}
+          {backendStatus === 'available' && (
+            <span
+              title={backendFetching ? t('Backend: consultando…') : `Backend: ${backendStatus}`}
+              aria-label={backendFetching ? t('Backend: consultando…') : `Backend: ${backendStatus}`}
+              className={cn('h-2 w-2 rounded-full inline-block bg-green-500', backendFetching && 'animate-pulse')}
+            />
+          )}
+          <StatusLeds />
           {hasSecrets && !vaultOpen && (
             <button
               type="button"

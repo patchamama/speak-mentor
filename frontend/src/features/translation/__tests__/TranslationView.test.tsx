@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { TranslationView } from '../TranslationView'
+import { useContentStore } from '@/stores/contentStore'
 
 const mockResult = {
   source_lang: 'es',
@@ -109,7 +110,7 @@ describe('TranslationView input preview', () => {
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: '<img src=x onerror=alert(1)>\n\nZweiter' } })
     fireEvent.click(screen.getByText('Renderizar'))
     expect(container.querySelector('img')).toBeNull()
-    expect(screen.getByText('<img src=x onerror=alert(1)>', { selector: 'p' })).toBeDefined()
+    expect(screen.getByText(/<img src=x onerror=alert\(1\)>/, { ignore: "textarea" })).toBeDefined()
     expect(screen.getByText('Zweiter', { selector: 'p' })).toBeDefined()
   })
 })
@@ -125,5 +126,24 @@ describe('TranslationView translator choice', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Unir líneas cortadas').disabled).toBe(false)
     expect(screen.queryByLabelText('Instrucciones adicionales')).toBeNull()
     fireEvent.change(screen.getByLabelText('Traductor'), { target: { value: 'llm' } })
+  })
+})
+
+describe('TranslationView output area', () => {
+  const idle = { rawError: null, loading: false, saving: false, savedSessionId: null, onSave: vi.fn() }
+
+  it('shows the result of the last action chosen and offers it as a download', () => {
+    render(<TranslationView {...idle} result={mockResult} onTranslate={vi.fn()} />)
+    expect(screen.getAllByText('Descargar Markdown')).toHaveLength(1)
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Die Reise\n\nWir fahren\n\nnach Berlin.' } })
+    fireEvent.click(screen.getByText('Renderizar'))
+    expect(screen.getByRole('heading', { name: 'Die Reise' })).toBeDefined()
+    expect(screen.getByText('Wir fahren nach Berlin.')).toBeDefined()
+    expect(screen.queryByText(mockResult.translation)).toBeNull()
+    expect(screen.getAllByText('Descargar Markdown')).toHaveLength(1)
+    fireEvent.click(screen.getByText('Traducir'))
+    expect(screen.getByText(mockResult.translation)).toBeDefined()
+    expect(screen.queryByRole('heading', { name: 'Die Reise' })).toBeNull()
+    expect(useContentStore.getState().pages.translation).toBe(true)
   })
 })

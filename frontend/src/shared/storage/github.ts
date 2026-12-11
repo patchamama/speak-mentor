@@ -1,3 +1,4 @@
+import { trackGitHubWrite } from '@/stores/githubActivityStore'
 import { msg, t } from '@/i18n'
 // Stores the session document as a JSON file in a repository through the
 // GitHub Contents API. The token only ever travels in the Authorization header.
@@ -49,7 +50,7 @@ function request(
   path: string,
   init: RequestInit = {},
 ): Promise<Response> {
-  return fetchImpl(`${API}${path}`, {
+  const response = fetchImpl(`${API}${path}`, {
     ...init,
     cache: 'no-store',
     headers: {
@@ -58,6 +59,7 @@ function request(
       'X-GitHub-Api-Version': '2022-11-28',
     },
   })
+  return init.method && init.method !== 'GET' ? trackGitHubWrite(response) : response
 }
 
 export const DATA_REPO = 'speak-mentor-data'

@@ -20,6 +20,7 @@ import { OptimalText } from './components/OptimalText'
 import { PracticeLinks } from './components/PracticeLinks'
 import { errorTypeLabel } from './errorTypes'
 import { useCorrectionViewStore } from '@/stores/correctionViewStore'
+import { useTabContent } from '@/stores/contentStore'
 import { PassStatusBar } from './components/PassStatusBar'
 import { useCorrectionPipeline } from './hooks/useCorrectionPipeline'
 import type { CEFRLevel, CorrectionPassId } from '@/shared/types'
@@ -46,6 +47,7 @@ export function CorrectionContainer() {
   const { view, setView } = useCorrectionViewStore()
   const { state, run, isRunning, activePasses, rerunOptimal, rerunVocabulary, rerunExercises } = useCorrectionPipeline()
 
+  useTabContent('correction', Boolean(text.trim() || submittedText))
   const effectivePasses: CorrectionPassId[] = advanced ? pipeline.passes : ['correction']
 
   const handleSubmit = useCallback(() => {

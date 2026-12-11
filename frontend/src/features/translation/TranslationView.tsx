@@ -1,5 +1,5 @@
 import { msg, t } from '@/i18n'
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { Button } from '@/shared/ui/Button'
 import { Spinner } from '@/shared/ui/Spinner'
 import { useElapsedTimer } from '@/shared/hooks/useElapsedTimer'
@@ -12,6 +12,9 @@ import { Markdown } from '@/shared/ui/Markdown'
 import { SpeakButton } from '@/shared/speech/SpeakButton'
 import { DictateButton } from '@/shared/speech/DictateButton'
 import { reflowText } from './reflowText'
+import { formatSource } from './formatSource'
+import { downloadMarkdown } from '@/shared/ui/downloadMarkdown'
+import { useTabContent } from '@/stores/contentStore'
 import type { CEFRLevel, Lang } from '@/shared/types'
 import type { TranslationResponse } from '@/shared/ollama/schemas'
 
@@ -23,6 +26,8 @@ interface TranslationViewProps {
   savedSessionId: number | null
   onTranslate: (text: string, sourceLang: Lang, targetLang: Lang, level: CEFRLevel) => void
   onSave: (text: string, sourceLang: Lang, targetLang: Lang, level: CEFRLevel) => void
+  /** Improves the rendered source, for example with subtitles from the model. */
+  onEnhance?: (markdown: string, lang: Lang) => Promise<string>
 }
 
 const LANG_LABELS: Record<Lang, string> = { de: msg('Alemán'), es: msg('Español') }
@@ -36,7 +41,7 @@ const NOTE_TYPE_LABELS: Record<string, string> = {
 }
 
 export function TranslationView({
-  result, rawError, loading, saving, savedSessionId, onTranslate, onSave,
+  result, rawError, loading, saving, savedSessionId, onTranslate, onSave, onEnhance,
 }: TranslationViewProps) {
   const { lastTranslationLevel, translationOptions, setTranslationOptions } = useSettingsStore()
   const [text, setText] = useState('')
@@ -44,7 +49,10 @@ export function TranslationView({
   const [targetLang, setTargetLang] = useState<Lang>('es')
   const [level, setLevel] = useState<CEFRLevel>(lastTranslationLevel)
   const [showAlternatives, setShowAlternatives] = useState(false)
-  const [preview, setPreview] = useState<string | null>(null)
+  const [preview, setPreview] = useState<{ markdown: string; lang: Lang } | null>(null)
+  // Both actions answer in the same place: the last one chosen is shown.
+  const [view, setView] = useState<'render' | 'translation'>('translation')
+  const renderRequest = useRef(0)
   const { history, push, remove } = useInputHistory('speak-mentor-translation-history')
 
   const swap = useCallback(() => {
@@ -55,6 +63,7 @@ export function TranslationView({
   const handleSubmit = useCallback(() => {
     if (!text.trim()) return
     setShowAlternatives(false)
+    setView('translation')
     push(text)
     onTranslate(translationOptions.joinLines ? reflowText(text) : text, sourceLang, targetLang, level)
   }, [text, sourceLang, targetLang, level, onTranslate, push, translationOptions.joinLines])
@@ -66,8 +75,15 @@ export function TranslationView({
   const handleSave = useCallback(() => onSave(text, sourceLang, targetLang, level), [text, sourceLang, targetLang, level, onSave])
   const handleRender = useCallback(() => {
     if (!text.trim()) return
-    setPreview(text)
-  }, [text])
+    const request = ++renderRequest.current
+    const markdown = formatSource(text)
+    setPreview({ markdown, lang: sourceLang })
+    setView('render')
+    void onEnhance?.(markdown, sourceLang).then((enhanced) => {
+      if (request === renderRequest.current) setPreview({ markdown: enhanced, lang: sourceLang })
+    })
+  }, [text, sourceLang, onEnhance])
+  useTabContent('translation', Boolean(text.trim() || result || preview))
   const elapsed = useElapsedTimer(loading)
   const opus = translationOptions.engine === 'opus'
 
@@ -191,31 +207,34 @@ export function TranslationView({
       </div>
 
       {/* Rendered text */}
-      {preview && (
+      {view === 'render' && preview && (
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
               {t('Texto renderizado')}
             </p>
-            <a
-              href={`https://translate.google.com/?sl=${sourceLang}&tl=${targetLang}&text=${encodeURIComponent(text)}&op=translate`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-blue-500 hover:text-blue-600 transition-colors flex items-center gap-1"
-            >
-              {t('Traducir con Google →')}
-            </a>
+            <div className="flex items-center gap-3">
+              <button type="button" className="text-xs underline" onClick={() => downloadMarkdown('texto', preview.markdown)}>
+                {t('Descargar Markdown')}
+              </button>
+              <a
+                href={`https://translate.google.com/?sl=${sourceLang}&tl=${targetLang}&text=${encodeURIComponent(text)}&op=translate`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-blue-500 hover:text-blue-600 transition-colors flex items-center gap-1"
+              >
+                {t('Traducir con Google →')}
+              </a>
+            </div>
           </div>
-          <div lang={sourceLang} className="rounded-lg border bg-muted/20 p-4 text-sm leading-relaxed space-y-2">
-            {preview.split(/\n{2,}/).filter(Boolean).map((paragraph, i) => (
-              <p key={i} className="whitespace-pre-line">{paragraph}</p>
-            ))}
+          <div lang={preview.lang} className="rounded-lg border bg-muted/20 p-4">
+            <Markdown className="text-sm">{preview.markdown}</Markdown>
           </div>
         </div>
       )}
 
       {/* Raw error */}
-      {rawError && (
+      {view === 'translation' && rawError && (
         <div className="rounded-md border border-destructive p-4 space-y-2">
           <p className="text-sm text-destructive font-medium">{t('El modelo devolvió JSON inválido')}</p>
           <pre className="text-xs text-muted-foreground overflow-auto max-h-40 whitespace-pre-wrap">{rawError}</pre>
@@ -223,13 +242,18 @@ export function TranslationView({
       )}
 
       {/* Result */}
-      {result && (
+      {view === 'translation' && result && (
         <div className="space-y-4" aria-live="polite" aria-label={t('Resultado de traducción')}>
           {/* Primary translation */}
           <div className="rounded-lg border bg-muted/30 p-5 space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('Traducción')}</p>
-              <SpeakButton text={result.translation} lang={result.target_lang === 'de' ? 'de' : 'es'} />
+              <div className="flex items-center gap-3">
+                <button type="button" className="text-xs underline" onClick={() => downloadMarkdown('traduccion', result.translation)}>
+                  {t('Descargar Markdown')}
+                </button>
+                <SpeakButton text={result.translation} lang={result.target_lang === 'de' ? 'de' : 'es'} />
+              </div>
             </div>
             <Markdown className="text-base">{result.translation}</Markdown>
           </div>
